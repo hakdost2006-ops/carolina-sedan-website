@@ -103,6 +103,8 @@ const STATIC_FILES = new Set([
   "/script.js",
   "/styles.css",
   "/team.css",
+  "/home.css",
+  "/home.js",
   "/assets/airport-service.png",
   "/assets/carolina-lexus.jpeg",
   "/assets/carolina-sedan-logo.jpeg",
