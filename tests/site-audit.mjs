@@ -126,7 +126,7 @@ for (const page of pages.values()) {
       }
       continue;
     }
-    if (["/styles.css", "/team.css", "/script.js", "/sitemap.xml", "/robots.txt", "/llms.txt"].includes(url.pathname)) {
+    if (["/styles.css", "/team.css", "/home.css", "/home.js", "/script.js", "/sitemap.xml", "/robots.txt", "/llms.txt"].includes(url.pathname)) {
       if (!existsSync(path.join(root, url.pathname.slice(1)))) report(errors, page.file, `missing file: ${url.pathname}`);
       continue;
     }
