@@ -76,599 +76,386 @@
       }
     </script>
     <link rel="canonical" href="https://www.carolinasedan.com/" />
-    <link rel="stylesheet" href="/styles.css?v=20260910" />
+    <meta name="theme-color" content="#111412" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Carolina Sedan Service" />
+    <meta property="og:title" content="Carolina Sedan Service | Private car service for RDU and the Triangle" />
+    <meta property="og:description" content="Chapel Hill black car service for RDU airport transfers, medical appointments, university travel and corporate rides. Call or text 24/7: 919-924-0568." />
+    <meta property="og:url" content="https://www.carolinasedan.com/" />
+    <meta property="og:image" content="https://www.carolinasedan.com/assets/carolina-lexus.jpeg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" />
+    <link rel="stylesheet" href="/home.css?v=20261030" />
   </head>
   <body>
+    <a class="skip-link" href="#top">Skip to content</a>
+
     <header class="site-header">
-      <a class="brand" href="#top" aria-label="Carolina Sedan Service home">
-        <img class="brand-logo" src="/assets/carolina-sedan-logo.jpeg" alt="" />
-        <span>
-          <strong>Carolina Sedan</strong>
-          <small>Chapel Hill car service</small>
-        </span>
-      </a>
-      <nav aria-label="Primary navigation">
-        <a href="/services">Services</a>
-        <a href="/event-transportation-triangle">Events</a>
-        <a href="#difference">Why us</a>
-        <a href="/about">About</a>
-        <a href="#fleet">Fleet</a>
-        <a href="#news">News</a>
-        <a href="#quote">Estimate</a>
-        <a href="#book">Book</a>
-      </nav>
-      <a class="header-call" href="tel:+19199240568">Call 24/7</a>
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="Carolina Sedan Service home">
+          <span class="brand-name">Carolina Sedan</span>
+          <span class="brand-sub">Chapel Hill · Since 2008</span>
+        </a>
+        <nav class="nav" id="site-nav" aria-label="Primary navigation">
+          <a href="/services">Services</a>
+          <a href="/event-transportation-triangle">Events</a>
+          <a href="#rates">Rates</a>
+          <a href="#fleet">Fleet</a>
+          <a href="/unc-department-transportation">Corporate &amp; UNC</a>
+          <a href="/about">About</a>
+        </nav>
+        <div class="header-actions">
+          <a class="header-phone" href="tel:+19199240568">919-924-0568</a>
+          <a class="btn btn-gold" href="#book">Book a ride</a>
+          <button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Open menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+        </div>
+      </div>
     </header>
 
     <main id="top">
       <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-media" aria-hidden="true"></div>
-        <div class="hero-overlay"></div>
-        <div class="hero-content">
-          <p class="eyebrow">Serving Chapel Hill, Carrboro, Durham, Raleigh & RDU since 2008</p>
-          <h1 id="hero-title">Private car service for RDU and the Triangle.</h1>
-          <p class="hero-copy">
-            Reserve professional transportation for airport transfers, appointments, university guests,
-            corporate travel, and special events across Chapel Hill, Carrboro, Durham, and Raleigh.
-          </p>
-          <div class="hero-actions">
-            <a class="button primary" href="#book">Book RDU Airport Ride</a>
-            <a class="button secondary" href="tel:+19199240568">919-924-0568</a>
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow gold">Chapel Hill · Carrboro · Durham · Raleigh · RDU</p>
+            <h1 id="hero-title">Private car service for RDU and the Triangle.</h1>
+            <p class="hero-sub">Airport transfers, appointments, university guests and corporate travel, with a professional chauffeur and a clean black car, booked 24/7.</p>
+
+            <form class="estimate" id="estimate-form" aria-label="Instant estimate">
+              <div class="estimate-head">
+                <span class="estimate-title">Get an instant estimate</span>
+                <span class="estimate-note">No account needed</span>
+              </div>
+              <fieldset>
+                <legend>Trip</legend>
+                <div class="pills" data-group="trip">
+                  <button class="pill" type="button" data-value="rdu" aria-pressed="true">RDU airport</button>
+                  <button class="pill" type="button" data-value="local" aria-pressed="false">Local ride</button>
+                  <button class="pill" type="button" data-value="hourly" aria-pressed="false">Hourly</button>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Pickup area</legend>
+                <div class="pills" data-group="area">
+                  <button class="pill" type="button" data-value="chapel" aria-pressed="true">Chapel Hill</button>
+                  <button class="pill" type="button" data-value="carrboro" aria-pressed="false">Carrboro</button>
+                  <button class="pill" type="button" data-value="durham" aria-pressed="false">Durham</button>
+                  <button class="pill" type="button" data-value="raleigh" aria-pressed="false">Raleigh</button>
+                </div>
+              </fieldset>
+              <div class="estimate-row">
+                <div class="stepper">
+                  <span class="stepper-label" id="pax-label">Passengers</span>
+                  <button class="step-btn" type="button" data-step="-1" aria-label="Fewer passengers">−</button>
+                  <output class="step-val" id="pax" aria-labelledby="pax-label">2</output>
+                  <button class="step-btn" type="button" data-step="1" aria-label="More passengers">+</button>
+                </div>
+                <button class="pill" type="button" id="late-toggle" aria-pressed="false">Before 6 AM or after 10 PM</button>
+              </div>
+              <div class="estimate-result">
+                <div>
+                  <span class="estimate-summary" id="estimate-summary">Chapel Hill ↔ RDU · 2 passengers</span>
+                  <output class="estimate-price" id="estimate-output" aria-live="polite">$75<span class="estimate-unit"> estimated</span></output>
+                </div>
+                <a class="btn btn-ink" href="#book" id="estimate-to-book">Request this ride</a>
+              </div>
+              <p class="fine">Starting estimate only. Final price depends on pickup time, luggage, stops and trip details, and we confirm every reservation personally.</p>
+            </form>
           </div>
-          <div class="hero-proof" aria-label="Service highlights">
-            <span>24/7 reservations</span>
-            <span>Professional chauffeurs</span>
-            <span>Clean black cars</span>
-            <span>Local route knowledge</span>
-          </div>
-        </div>
-      </section>
-
-      <section class="quick-book" aria-label="Quick booking options">
-        <a href="#quote">
-          <strong>RDU airport ride</strong>
-          <span>Check a quick estimate</span>
-        </a>
-        <a href="#book">
-          <strong>Medical appointment</strong>
-          <span>Schedule door-to-door help</span>
-        </a>
-        <a href="#book">
-          <strong>UNC & Duke guests</strong>
-          <span>Book visitor transportation</span>
-        </a>
-        <a href="#book">
-          <strong>Corporate travel</strong>
-          <span>Reserve executive service</span>
-        </a>
-      </section>
-
-      <section class="section split" id="difference">
-        <div>
-          <p class="eyebrow">Why Carolina Sedan</p>
-          <h2>Professional service from reservation to arrival.</h2>
-          <figure class="car-portrait">
-            <img src="/assets/carolina-lexus.jpeg" alt="Carolina Sedan black Lexus vehicle" />
-          </figure>
-        </div>
-        <div class="difference-list">
-          <article>
-            <h3>Reserved around your schedule</h3>
-            <p>Book ahead for early flights, medical appointments, campus events, and business meetings.</p>
-          </article>
-          <article>
-            <h3>Experienced local drivers</h3>
-            <p>We know Chapel Hill neighborhoods, RDU timing, and traffic around UNC, Duke, Durham, and Raleigh.</p>
-          </article>
-          <article>
-            <h3>Comfortable, professional service</h3>
-            <p>Travel in a clean black car with a careful driver and direct communication about your reservation.</p>
-          </article>
-          <article>
-            <h3>Serving Chapel Hill since 2008</h3>
-            <p>Our service is built around safety, punctuality, and long-term relationships with local customers.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="section service-band" id="services" aria-labelledby="services-title">
-        <div class="section-heading">
-          <p class="eyebrow">Services</p>
-          <h2 id="services-title">Private transportation for the trips that matter.</h2>
-        </div>
-        <div class="service-grid">
-          <button class="service-card active" data-service="airport" type="button">
-            <span>01</span>
-            <strong>Airport Transfers</strong>
-            <small>RDU, early flights, luggage, meet-and-greet</small>
-          </button>
-          <button class="service-card" data-service="medical" type="button">
-            <span>02</span>
-            <strong>Medical & Senior Rides</strong>
-            <small>Appointments, reliable pickup windows, family peace of mind</small>
-          </button>
-          <button class="service-card" data-service="campus" type="button">
-            <span>03</span>
-            <strong>University Travel</strong>
-            <small>UNC, Duke, hotel guests, parents, speakers, visiting faculty</small>
-          </button>
-          <button class="service-card" data-service="corporate" type="button">
-            <span>04</span>
-            <strong>Corporate & Event Service</strong>
-            <small>Executive rides, dinners, conferences, private hourly service</small>
-          </button>
-        </div>
-        <div class="service-detail" id="service-detail" aria-live="polite">
-          <p class="tag">Airport Transfers</p>
-          <h3>Start your airport trip with a confirmed pickup time.</h3>
-          <p>
-            Schedule direct service between Chapel Hill, Carrboro, Durham, Raleigh, and RDU
-            with planned pickup times and room for luggage.
-          </p>
-        </div>
-      </section>
-
-      <section class="section fleet-pricing" id="fleet" aria-labelledby="fleet-title">
-        <div class="section-heading">
-          <p class="eyebrow">Fleet & Pricing</p>
-          <h2 id="fleet-title">Options for local rides, airport transfers, groups, and VIP travel.</h2>
-        </div>
-        <div class="fleet-grid">
-          <article>
-            <h3>Black Car Service</h3>
-            <p>Local, corporate, and airport transfers with clean cars and professional drivers.</p>
-          </article>
-          <article>
-            <h3>Airport Transfer</h3>
-            <p>On-time service to and from local airports, with scheduled pickup planning for your flight.</p>
-          </article>
-          <article>
-            <h3>Groups</h3>
-            <p>Group transportation in luxury vans or black cars for families, teams, events, and visitors.</p>
-          </article>
-          <article>
-            <h3>VIP Service</h3>
-            <p>Executive transportation for meetings, dinners, parties, and special occasions.</p>
-          </article>
-        </div>
-        <div class="price-grid">
-          <article>
-            <span>Metered</span>
-            <strong>$3.50 per mile</strong>
-            <p>For local trips.</p>
-          </article>
-          <article>
-            <span>Long Distance</span>
-            <strong>Up to 20% discount</strong>
-            <p>Call for a custom quote.</p>
-          </article>
-          <article>
-            <span>Flat Rates</span>
-            <strong>Airport & distance trips</strong>
-            <p>Flat rates are available by request.</p>
-          </article>
-        </div>
-        <div class="team-note">
-          <strong>Carolina Sedan Team</strong>
-          <p>Carolina Sedan's local drivers provide dependable transportation throughout Chapel Hill, Carrboro, Durham, Raleigh, and RDU.</p>
-        </div>
-      </section>
-
-      <section class="section local-routes" aria-labelledby="routes-title">
-        <div class="section-heading">
-          <p class="eyebrow">Popular Routes</p>
-          <h2 id="routes-title">Popular airport and local routes.</h2>
-        </div>
-        <figure class="route-photo">
-          <img src="/assets/chauffeur-hero.jpg" alt="Professional sedan service for airport and local transportation" />
-        </figure>
-        <div class="route-tabs" role="tablist" aria-label="Popular local routes">
-          <button class="route-tab active" data-route="Chapel Hill to RDU" type="button">Chapel Hill to RDU</button>
-          <button class="route-tab" data-route="Carrboro to RDU" type="button">Carrboro to RDU</button>
-          <button class="route-tab" data-route="UNC to RDU" type="button">UNC to RDU</button>
-          <button class="route-tab" data-route="Duke to Chapel Hill" type="button">Duke to Chapel Hill</button>
-        </div>
-        <div class="route-panel">
-          <h3 id="route-title">Chapel Hill to RDU</h3>
-          <p id="route-copy">
-            Reserve a Chapel Hill to RDU ride ahead of time for early flights, luggage,
-            and a pickup window planned around your departure.
-          </p>
-        </div>
-      </section>
-
-      <section class="section values-section" id="partners" aria-labelledby="partners-title">
-        <div class="section-heading">
-          <p class="eyebrow">University, Hotel &amp; Event Service</p>
-          <h2 id="partners-title">Transportation arranged for your guests, appointments, and events.</h2>
-          <p>
-            Carolina Sedan serves university departments, visiting speakers, hotel guests,
-            medical appointments, and Triangle events with professional, prearranged rides.
-          </p>
-        </div>
-        <div class="value-grid">
-          <article>
-            <h3>Chapel Hill to RDU Airport</h3>
-            <p>Prearranged airport transfers, early-morning pickups, luggage assistance, and service beginning at $75.</p>
-            <a href="/rdu-airport-transportation-chapel-hill">See RDU service</a>
-          </article>
-          <article>
-            <h3>UNC Department Transportation</h3>
-            <p>Already in UNC's vendor payment system, with experience supporting Water Conference transportation and university guests.</p>
-            <a href="/unc-department-transportation">See UNC service</a>
-          </article>
-          <article>
-            <h3>Hotel &amp; RDU Guest Rides</h3>
-            <p>Reliable airport transfers and local rides for front desks, visiting families, speakers, and business travelers.</p>
-            <a href="/hotel-rdu-transportation">See hotel service</a>
-          </article>
-          <article>
-            <h3>Medical Appointment Rides</h3>
-            <p>Scheduled transportation for UNC Health, Duke Health, clinics, senior communities, and family-arranged rides.</p>
-            <a href="/medical-appointment-rides">See medical rides</a>
-          </article>
-          <article>
-            <h3>Triangle Event Transportation</h3>
-            <p>Private transportation for conferences, weddings, donor dinners, campus events, venues, and VIP guests.</p>
-            <a href="/event-transportation-triangle">See event service</a>
-          </article>
-          <article>
-            <h3>Durham Black Car Service</h3>
-            <p>Scheduled transportation for RDU, Duke, Duke Health, Durham hotels, meetings, and Triangle destinations.</p>
-            <a href="/durham-black-car-rdu-transportation">See Durham service</a>
-          </article>
-          <article>
-            <h3>Corporate Transportation in RTP</h3>
-            <p>Planned RDU arrivals, hotel and office transfers, business meetings, speakers, and multi-stop itineraries.</p>
-            <a href="/corporate-transportation-rtp">See RTP service</a>
-          </article>
-          <article>
-            <h3>Transportation Partner Support</h3>
-            <p>Local affiliate and overflow coverage for transportation companies, travel planners, corporate guests, conferences, and delegations.</p>
-            <a href="/transportation-partner-support-triangle">See partner services</a>
-          </article>
-          <article>
-            <h3>2026 UNC Water Conference</h3>
-            <p>An independent transportation guide for RDU, hotels, the Friday Center, speakers, and conference guests.</p>
-            <a href="/unc-water-health-conference-transportation-2026">See conference guide</a>
-          </article>
-        </div>
-      </section>
-
-      <section class="section values-section" id="fall-events" aria-labelledby="fall-events-title">
-        <div class="section-heading">
-          <p class="eyebrow">Fall 2026 Event Guides</p>
-          <h2 id="fall-events-title">Transportation for Triangle events and university weekends.</h2>
-          <p>Arrange airport, hotel, campus, and event rides for upcoming games, family weekends, homecoming, and conferences.</p>
-        </div>
-        <div class="value-grid">
-          <article><h3>UNC Water Conference</h3><p>October 26-30 at the Friday Center, with attendee, speaker, hotel, and airport planning.</p><a href="/unc-water-health-conference-transportation-2026">Open the conference guide</a></article>
-          <article><h3>UNC Homecoming</h3><p>November 14 alumni, family, campus-event, hotel, and Louisville game transportation.</p><a href="/unc-homecoming-transportation-2026">Open the Homecoming guide</a></article>
-          <article><h3>UNC vs. NC State</h3><p>November 28 Thanksgiving-weekend airport, family, hotel, and game-day rides.</p><a href="/unc-nc-state-thanksgiving-transportation-2026">Open the Thanksgiving guide</a></article>
-        </div>
-      </section>
-
-      <section class="section news" id="news" aria-labelledby="news-title">
-        <div class="news-lead">
-          <div class="section-heading">
-            <p class="eyebrow">Local Travel Updates</p>
-            <h2 id="news-title">Road, airport, campus, and event updates for Triangle travelers.</h2>
-            <p>
-              Local airport tips, Chapel Hill visitor guides, Durham detour alerts,
-              restaurant transportation, special-event planning, and local travel updates.
-            </p>
-          </div>
-          <figure class="news-photo">
-            <img src="/assets/chauffeur-hero.jpg" alt="Carolina Sedan scheduled airport and local transportation" />
-          </figure>
-        </div>
-        <div class="news-grid">
-          <article class="news-card">
-            <span>July 27-August 2, 2026 | Google & Facebook travel advisory</span>
-            <h3>Triangle Travel Advisory: Smart planning for summer rides, heat, storms, and RDU trips</h3>
-            <p>From Carolina Sedan's Google and Facebook updates: summer travel is busy, storms can slow Triangle routes, and airport riders should build in a buffer.</p>
-            <a href="/triangle-travel-advisory-july-27-august-2-2026">Read the advisory</a>
-          </article>
-          <article class="news-card">
-            <span>May 30, 2026 | Chapel Hill travel</span>
-            <h3>Chapel Hill Regional Weekend (May 30-31): Traffic, Parking, and Ride Planning Tips</h3>
-            <p>Expect heavier traffic and tighter parking near UNC. Simple arrival planning and a drop-off option to skip the parking hunt.</p>
-            <a href="/news#chapel-hill-regional-weekend-ride-tips-2026">Read the tips</a>
-          </article>
-          <article class="news-card">
-            <span>May 27, 2026 | Raleigh event travel</span>
-            <h3>UNC Health Championship Weekend: Simple Ride Tips for Raleigh + RDU Travelers</h3>
-            <p>Heading to Raleigh Country Club May 28-31? Plan ahead for tournament traffic, downtown plans, weather, and RDU flights.</p>
-            <a href="/unc-health-championship-raleigh-ride-tips-2026">Read the tips</a>
-          </article>
-          <article class="news-card">
-            <span>May 24, 2026 | Durham travel alert</span>
-            <h3>Durham Alert: Duke Street Closure (Trinity Ave-Monmouth Ave)</h3>
-            <p>Late-May closure and detours via Washington Street or Buchanan Boulevard may affect downtown, Duke, medical, and RDU trips.</p>
-            <a href="/durham-duke-street-closure-detours-2026">Read the alert</a>
-          </article>
-          <article class="news-card">
-            <span>May 21, 2026 | Memorial Day travel update</span>
-            <h3>Flying out of RDU for Memorial Day weekend? Plan ahead.</h3>
-            <p>Holiday weekends can mean busier lines, fuller parking, and more traffic around RDU drop-offs and pickups.</p>
-            <a href="/rdu-parking-time-tips-may-2026">Read the update</a>
-          </article>
-          <article class="news-card">
-            <span>May 9, 2023 | 2 min read</span>
-            <h3>Top 10 Chapel Hill & Carrboro Attractions</h3>
-            <p>A visitor guide for parents, hotel guests, university visitors, and weekend travelers.</p>
-            <a href="/news#chapel-hill-attractions">Read the guide</a>
-          </article>
-          <article class="news-card">
-            <span>Mar 30, 2023 | 3 min read</span>
-            <h3>Why Choose a Professional Chauffeur for Airport Transfers</h3>
-            <p>Scheduled pickups, luggage help, flight timing, and why reliability matters for RDU rides.</p>
-            <a href="/news#airport-chauffeur">Read the guide</a>
-          </article>
-          <article class="news-card">
-            <span>Mar 25, 2023 | 4 min read</span>
-            <h3>History and Culture of Chapel Hill & Carrboro</h3>
-            <p>A local guide for visitors who need private transportation between hotels, campus, and events.</p>
-            <a href="/news#chapel-hill-culture">Read the guide</a>
-          </article>
-          <article class="news-card">
-            <span>Mar 25, 2023 | 3 min read</span>
-            <h3>Best Choice for Your Next Special Event</h3>
-            <p>Transportation planning for weddings, dinners, corporate events, and private hourly service.</p>
-            <a href="/news#special-events">Read the guide</a>
-          </article>
-          <article class="news-card">
-            <span>Mar 2, 2023 | 2 min read</span>
-            <h3>Best Restaurants in Chapel Hill and Carrboro</h3>
-            <p>Restaurant recommendations plus private transportation for dinners and late-night pickups.</p>
-            <a href="/news#restaurants">Read the guide</a>
-          </article>
-          <article class="news-card">
-            <span>Mar 17, 2023 | 3 min read</span>
-            <h3>The Best Hidden Gems of Chapel Hill and Carrboro</h3>
-            <p>A local visitor guide for historic landmarks, interesting neighborhoods, and comfortable private transportation around town.</p>
-            <a href="/news#hidden-gems">Read the guide</a>
-          </article>
-          <article class="news-card">
-            <span>Mar 17, 2023 | 3 min read</span>
-            <h3>Best Walking Trails in Chapel Hill and Carrboro</h3>
-            <p>Useful content for guests who want a private ride to parks, trailheads, hotels, restaurants, or campus destinations.</p>
-            <a href="/news#walking-trails">Read the guide</a>
-          </article>
-          <article class="news-card">
-            <span>Mar 2, 2023 | 1 min read</span>
-            <h3>Best Hotels to Stay in Chapel Hill</h3>
-            <p>A guide to Chapel Hill hotels for airport arrivals, campus visits, medical travel, and local transportation.</p>
-            <a href="/news#hotels">Read the guide</a>
-          </article>
-          <article class="news-card">
-            <span>Feb 2, 2023 | 3 min read</span>
-            <h3>Taxi and Black Car Service vs Ride-Hailing</h3>
-            <p>Compare scheduled black car service with ride-hailing for airport trips, appointments, and important events.</p>
-            <a href="/news#ride-hailing">Read the guide</a>
-          </article>
-          <article class="news-card">
-            <span>Feb 2, 2023 | 2 min read</span>
-            <h3>Best Black Car Service in Chapel Hill</h3>
-            <p>What to expect from professional Chapel Hill transportation, airport rides, and black car service.</p>
-            <a href="/news#black-car-service">Read the guide</a>
-          </article>
-          <article class="news-card">
-            <span>Feb 2, 2023 | 2 min read</span>
-            <h3>A Cabby with Compassion</h3>
-            <p>A look back at Carolina Sedan's charitable work and community service in Chapel Hill.</p>
-            <a href="/news#cabby-with-compassion">Read the guide</a>
-          </article>
-        </div>
-      </section>
-
-      <section class="section estimator" id="quote" aria-labelledby="quote-title">
-        <div>
-          <p class="eyebrow">Quick Estimate</p>
-          <h2 id="quote-title">Check a starting price before you reserve.</h2>
-          <p>
-            Get a starting estimate for common trips. Carolina Sedan will confirm the final
-            price and availability after reviewing your ride details.
-          </p>
-        </div>
-        <form class="estimate-card" id="estimate-form">
-          <label>
-            Pickup area
-            <select id="pickup">
-              <option value="chapel-hill">Chapel Hill</option>
-              <option value="carrboro">Carrboro</option>
-              <option value="durham">Durham</option>
-              <option value="raleigh">Raleigh</option>
-            </select>
-          </label>
-          <label>
-            Ride type
-            <select id="ride-type">
-              <option value="rdu">RDU airport transfer</option>
-              <option value="local">Local point-to-point</option>
-              <option value="hourly">Hourly private driver</option>
-            </select>
-          </label>
-          <label>
-            Passengers
-            <input id="passengers" type="number" min="1" max="6" value="2" />
-          </label>
-          <label class="checkbox-row">
-            <input id="early" type="checkbox" />
-            Before 6 AM or after 10 PM
-          </label>
-          <output class="estimate-output" id="estimate-output">$75 starting estimate</output>
-          <a class="button primary full" href="#book">Use this for my request</a>
-        </form>
-      </section>
-
-      <section class="section testimonials" aria-labelledby="reviews-title">
-        <div class="section-heading">
-          <p class="eyebrow">Google Review Highlights</p>
-          <h2 id="reviews-title">Local riders choose Carolina Sedan for dependable service.</h2>
-          <p>
-            Short highlights from positive customer feedback and Google reviews.
-          </p>
-        </div>
-        <div class="review-grid">
-          <blockquote class="review-card">
-            <span class="stars" aria-label="Five star review">★★★★★</span>
-            <p>“Always prompt, efficient and courteous.” A long-time customer also highlights clean cars and professional drivers.</p>
-            <cite>Carol Krucoff</cite>
-          </blockquote>
-          <blockquote class="review-card">
-            <span class="stars" aria-label="Five star review">★★★★★</span>
-            <p>“Very dependable.” This frequent rider recommends Beck and the Carolina Sedan team.</p>
-            <cite>Varun Parmar</cite>
-          </blockquote>
-          <blockquote class="review-card">
-            <span class="stars" aria-label="Five star review">★★★★★</span>
-            <p>“Very kind and professional.” A customer specifically called out Noah's quality service.</p>
-            <cite>Blanca Guillem</cite>
-          </blockquote>
-        </div>
-        <div class="review-actions">
-          <a class="button primary" href="https://www.google.com/maps/place/Carolina+Sedan+Service/data=!4m2!3m1!1s0x0:0x4a53d49b8ce96709?sa=X&ved=1t:2428&ictx=111">Read more on Google</a>
-          <a class="button quiet" href="#book">Book a reliable ride</a>
-        </div>
-      </section>
-
-      <section class="section faq" id="faq" aria-labelledby="faq-title">
-        <div class="section-heading">
-          <p class="eyebrow">Questions</p>
-          <h2 id="faq-title">Good to know before you book.</h2>
-        </div>
-        <div class="faq-grid">
-          <article>
-            <h3>How far ahead should I reserve an RDU ride?</h3>
-            <p>Book as early as you can, especially for early morning flights, holidays, UNC events, and weekends.</p>
-          </article>
-          <article>
-            <h3>What is the starting rate from Chapel Hill to RDU?</h3>
-            <p>Chapel Hill to RDU starts at $75. Final pricing depends on pickup time, passenger count, luggage, and trip details.</p>
-          </article>
-          <article>
-            <h3>Do you offer early morning pickups?</h3>
-            <p>Yes. Carolina Sedan takes scheduled airport and local reservations for early morning and late-night trips.</p>
-          </article>
-          <article>
-            <h3>Can I book for medical, hotel, or campus transportation?</h3>
-            <p>Yes. We serve medical appointments, hotels, UNC and Duke visitors, business travel, private events, and local rides.</p>
-          </article>
-          <article>
-            <h3>Can UNC departments book Carolina Sedan?</h3>
-            <p>Yes. Carolina Sedan is in UNC's vendor payment system and provides scheduled transportation for departments, visiting speakers, conferences, and university guests.</p>
-          </article>
-          <article>
-            <h3>What areas does Carolina Sedan serve?</h3>
-            <p>We serve Chapel Hill, Carrboro, Durham, Raleigh, Pittsboro, RDU Airport, UNC, Duke, hotels, medical centers, and surrounding Triangle destinations.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="section booking" id="book" aria-labelledby="book-title">
-        <div>
-          <p class="eyebrow">Ready to Reserve</p>
-          <h2 id="book-title">Reserve your ride with Carolina Sedan.</h2>
-          <p>
-            Send your ride details and Carolina Sedan will follow up to confirm availability,
-            pickup time, and final quote. Reservations are confirmed after availability review.
-          </p>
-          <div class="contact-card">
-            <strong>Call or text 24/7</strong>
-            <a href="tel:+19199240568">919-924-0568</a>
-            <span>522 Colony Woods Dr, Chapel Hill, NC 27517</span>
+          <div class="hero-media">
+            <img src="/assets/carolina-lexus.jpeg" alt="A black Carolina Sedan Lexus parked on a brick street in Chapel Hill" width="794" height="794" fetchpriority="high" />
           </div>
         </div>
-        <form class="booking-form reservation-engine-form" id="reservation-form" action="/api/reservation" method="post">
-          <input class="hidden-field" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-          <input type="hidden" name="form-started-at" value="" />
-          <div class="form-grid">
-            <label>
-              Name
-              <input type="text" name="name" autocomplete="name" placeholder="Your name" required />
-            </label>
-            <label>
-              Phone
-              <input type="tel" name="phone" autocomplete="tel" placeholder="Best phone number" required />
-            </label>
-            <label>
-              Email
-              <input type="email" name="email" autocomplete="email" placeholder="Email for confirmation" />
-            </label>
-            <label>
-              Ride type
-              <select name="ride-type" required>
-                <option value="RDU airport transfer">RDU airport transfer</option>
-                <option value="Local point-to-point">Local point-to-point</option>
-                <option value="Medical appointment">Medical appointment</option>
-                <option value="UNC or Duke travel">UNC or Duke travel</option>
-                <option value="Corporate or event">Corporate or event</option>
-                <option value="Hourly service">Hourly service</option>
-              </select>
-            </label>
-            <label>
-              Pickup date and time
-              <input type="datetime-local" name="pickup-time" required />
-            </label>
-            <label>
-              Passengers
-              <input type="number" name="passengers" min="1" max="14" value="1" required />
-            </label>
-            <label class="wide">
-              Pickup address
-              <input type="text" name="pickup-address" autocomplete="street-address" placeholder="Street, hotel, campus building, airport terminal" required />
-            </label>
-            <label class="wide">
-              Destination
-              <input type="text" name="destination-address" placeholder="Where are you going?" required />
-            </label>
-            <label>
-              Luggage
-              <input type="text" name="luggage" placeholder="Example: 2 checked bags" />
-            </label>
-            <label>
-              Flight number
-              <input type="text" name="flight-number" placeholder="Optional" />
-            </label>
-            <label class="wide">
-              How did you hear about us?
-              <select name="lead-source" required>
-                <option value="">Select one</option>
-                <option value="Google Search">Google Search</option>
-                <option value="Google Maps / Google Business Profile">Google Maps / Google Business Profile</option>
-                <option value="UNC or Duke department">UNC or Duke department</option>
-                <option value="Hotel or concierge">Hotel or concierge</option>
-                <option value="Friend or repeat customer">Friend or repeat customer</option>
-                <option value="Facebook">Facebook</option>
-                <option value="X / Twitter">X / Twitter</option>
-                <option value="Other">Other</option>
-              </select>
-            </label>
+      </section>
+
+      <section class="trust" aria-label="Why riders trust Carolina Sedan">
+        <div class="wrap">
+          <div class="trust-item"><strong>Since 2008</strong><span>Locally owned in Chapel Hill</span></div>
+          <div class="trust-item"><strong>★★★★★</strong><a href="https://share.google/Iwb4OepB3fCjH3ejG" target="_blank" rel="noopener">Read our Google reviews</a></div>
+          <div class="trust-item"><strong>UNC vendor</strong><span>Already in UNC's payment system</span></div>
+          <div class="trust-item"><strong>24 / 7</strong><span>Call or text, any hour</span></div>
+        </div>
+      </section>
+
+      <section class="section" id="services" aria-labelledby="services-title">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">What we do</p>
+              <h2 class="h2" id="services-title">Scheduled rides you don't have to worry about.</h2>
+            </div>
+            <p class="lead">More certainty than a ride app can promise: a known driver, a confirmed time and local route knowledge.</p>
           </div>
-          <label>
-            Notes
-            <textarea name="details" rows="5" placeholder="Car seat, extra stops, exact entrance, accessibility needs, or anything else we should know"></textarea>
-          </label>
-          <div class="reservation-summary" id="reservation-summary" hidden></div>
-          <button class="button primary full" type="submit">Request reservation</button>
-          <p class="form-note" id="reservation-status">
-            Requests are sent to booking@carolinasedan.com. This is a reservation request, not an instant confirmation. Carolina Sedan will confirm availability, final price, and payment details.
-          </p>
-        </form>
+          <div class="cards">
+            <a class="card" href="/rdu-airport-transportation-chapel-hill">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16l20-6-2-3-7 2-6-5-2 1 4 6-5 1-2-2-1 1z"/><path d="M3 21h18"/></svg>
+              <h3>Airport transfers</h3>
+              <p>RDU pickups and drop-offs, early flights and luggage help, with service beginning at $75.</p>
+              <span class="more">RDU service →</span>
+            </a>
+            <a class="card" href="/medical-appointment-rides">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>
+              <h3>Medical &amp; senior rides</h3>
+              <p>Reserved pickup windows, patient drivers and direct communication for families.</p>
+              <span class="more">Medical rides →</span>
+            </a>
+            <a class="card" href="/unc-department-transportation">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></svg>
+              <h3>University travel</h3>
+              <p>Visiting faculty, speakers, parents and hotel guests for UNC and Duke.</p>
+              <span class="more">UNC departments →</span>
+            </a>
+            <a class="card" href="/corporate-transportation-rtp">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              <h3>Corporate &amp; events</h3>
+              <p>Executive rides in RTP, dinners, conferences and private hourly service.</p>
+              <span class="more">Corporate service →</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-tight" aria-labelledby="how-title">
+        <div class="wrap">
+          <h2 class="h2" id="how-title" style="margin-bottom: 32px">How it works</h2>
+          <ol class="steps">
+            <li><span class="step-num">1</span><span class="step-title">Request your ride</span><p>Online in a minute, or call or text 919-924-0568.</p></li>
+            <li><span class="step-num">2</span><span class="step-title">We confirm personally</span><p>We confirm availability, pickup time and final price before your trip.</p></li>
+            <li><span class="step-num">3</span><span class="step-title">Meet your driver</span><p>On time at your door, your hotel, your campus building or RDU.</p></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section band" id="rates" aria-labelledby="rates-title">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Clear pricing</p>
+              <h2 class="h2" id="rates-title">Starting rates to and from RDU.</h2>
+            </div>
+          </div>
+          <div class="rates">
+            <div class="rate"><span>Raleigh ↔ RDU</span><strong>$70</strong></div>
+            <div class="rate"><span>Chapel Hill ↔ RDU</span><strong>$75</strong></div>
+            <div class="rate"><span>Durham ↔ RDU</span><strong>$80</strong></div>
+            <div class="rate"><span>Carrboro ↔ RDU</span><strong>$90</strong></div>
+            <div class="rate dark"><span>Hourly service</span><strong>from $95<small> /hr</small></strong></div>
+          </div>
+          <p class="rates-note">Groups over 3 passengers add $15. Pickups before 6 AM or after 10 PM add $20. Long-distance trips: call for a custom quote.</p>
+        </div>
+      </section>
+
+      <section class="section" id="fleet" aria-labelledby="fleet-title">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">The fleet</p>
+              <h2 class="h2" id="fleet-title">Clean black cars, kept to a standard.</h2>
+            </div>
+          </div>
+          <div class="fleet">
+            <article class="fleet-card">
+              <img src="/assets/carolina-lexus.jpeg" alt="Black Lexus executive sedan" width="794" height="794" loading="lazy" />
+              <div class="fleet-body">
+                <h3>Executive black car</h3>
+                <p>Airport transfers, local, corporate and VIP rides with a professional driver.</p>
+              </div>
+            </article>
+            <article class="fleet-card">
+              <div class="fleet-art" aria-hidden="true">Families, teams, events and visitors</div>
+              <div class="fleet-body">
+                <h3>Group transportation</h3>
+                <p>Luxury vans or multiple black cars for groups, conferences and university weekends.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section dark" aria-labelledby="reviews-title">
+        <div class="wrap">
+          <div class="section-head">
+            <div><h2 class="h2" id="reviews-title">What riders say on Google</h2></div>
+            <a class="link-gold" href="https://www.google.com/maps/place/Carolina+Sedan+Service/data=!4m2!3m1!1s0x0:0x4a53d49b8ce96709" target="_blank" rel="noopener">Read all reviews</a>
+          </div>
+          <div class="reviews">
+            <figure class="review">
+              <span class="stars" role="img" aria-label="Five star review">★★★★★</span>
+              <blockquote>“Always prompt, efficient and courteous.”<span>A long-time customer also highlights clean cars and professional drivers.</span></blockquote>
+              <figcaption>Carol Krucoff</figcaption>
+            </figure>
+            <figure class="review">
+              <span class="stars" role="img" aria-label="Five star review">★★★★★</span>
+              <blockquote>“Very dependable.”<span>This frequent rider recommends Beck and the Carolina Sedan team.</span></blockquote>
+              <figcaption>Varun Parmar</figcaption>
+            </figure>
+            <figure class="review">
+              <span class="stars" role="img" aria-label="Five star review">★★★★★</span>
+              <blockquote>“Very kind and professional.”<span>A customer specifically called out Noah's quality service.</span></blockquote>
+              <figcaption>Blanca Guillem</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="accounts" aria-labelledby="accounts-title">
+        <div class="wrap">
+          <div class="accounts">
+            <div>
+              <p class="eyebrow gold">For departments, hotels &amp; companies</p>
+              <h2 class="h2" id="accounts-title">Corporate and university accounts</h2>
+              <p>Carolina Sedan is already in UNC's vendor payment system. Book guests, speakers, conference attendees and executives with one local point of contact.</p>
+            </div>
+            <div class="actions">
+              <a class="btn btn-gold" href="mailto:booking@carolinasedan.com?subject=Corporate%20or%20university%20account">Set up an account</a>
+              <a class="btn btn-ghost" href="/transportation-partner-support-triangle">Partner &amp; overflow support</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-tight" id="about" aria-label="Service area and questions">
+        <div class="wrap two-col">
+          <div>
+            <h2>Where we drive</h2>
+            <p>Chapel Hill, Carrboro, Durham, Raleigh, Pittsboro and Research Triangle Park, plus RDU Airport, UNC, Duke, hotels and medical centers.</p>
+            <p>Local transportation built on trust, timing and professional care, run by owner Beck Kasimov and a small team of experienced drivers. <a href="/about">Meet the team</a>.</p>
+          </div>
+          <div class="faq" id="faq">
+            <h2>Good to know</h2>
+            <details><summary>How far ahead should I reserve an RDU ride?</summary><p>Book as early as you can, especially for early morning flights, holidays, UNC events and weekends.</p></details>
+            <details><summary>What is the starting rate from Chapel Hill to RDU?</summary><p>Chapel Hill to RDU starts at $75. Final pricing depends on pickup time, passenger count, luggage and trip details.</p></details>
+            <details><summary>Do you offer early morning pickups?</summary><p>Yes. Carolina Sedan takes scheduled airport and local reservations for early morning and late-night trips.</p></details>
+            <details><summary>Can UNC departments book Carolina Sedan?</summary><p>Yes. Carolina Sedan is in UNC's vendor payment system and provides scheduled transportation for departments, visiting speakers, conferences and university guests.</p></details>
+            <details><summary>Is the online form a confirmed booking?</summary><p>It is a reservation request. We confirm availability, final price and payment details with you before the ride.</p></details>
+          </div>
+        </div>
+      </section>
+
+      <section class="section band booking" id="book" aria-labelledby="book-title">
+        <div class="wrap">
+          <div class="booking-intro">
+            <p class="eyebrow">Ready to reserve</p>
+            <h2 class="h2" id="book-title">Reserve your ride.</h2>
+            <p>Send your ride details and we will follow up to confirm availability, pickup time and final price.</p>
+            <div class="contact-card">
+              <span>Prefer to talk? Call or text 24/7</span>
+              <a href="tel:+19199240568">919-924-0568</a>
+              <span>522 Colony Woods Dr, Chapel Hill, NC 27517</span>
+            </div>
+          </div>
+          <form class="booking-form" id="reservation-form" action="/api/reservation" method="post" data-engine="stage-one">
+            <input class="hidden-field" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <input type="hidden" name="form-started-at" value="" />
+            <input type="hidden" name="campaign" value="" />
+            <p class="estimate-carry" id="estimate-carry" hidden></p>
+            <div class="form-grid">
+              <label>Name<input type="text" name="name" autocomplete="name" placeholder="Your name" required /></label>
+              <label>Phone<input type="tel" name="phone" autocomplete="tel" placeholder="Best phone number" required /></label>
+              <label>Pickup date and time<input type="datetime-local" name="pickup-time" required /></label>
+              <label>Ride type
+                <select name="ride-type" required>
+                  <option value="RDU airport transfer">RDU airport transfer</option>
+                  <option value="Local point-to-point">Local point-to-point</option>
+                  <option value="Medical appointment">Medical appointment</option>
+                  <option value="UNC or Duke travel">UNC or Duke travel</option>
+                  <option value="Corporate or event">Corporate or event</option>
+                  <option value="Hourly service">Hourly service</option>
+                </select>
+              </label>
+              <label class="wide">Pickup address<input type="text" name="pickup-address" autocomplete="street-address" placeholder="Street, hotel, campus building or airport terminal" required /></label>
+              <label class="wide">Destination<input type="text" name="destination-address" placeholder="Where are you going?" required /></label>
+              <label>Passengers<input type="number" name="passengers" min="1" max="14" value="1" required /></label>
+              <label><span>Email <span class="opt">(optional)</span></span><input type="email" name="email" autocomplete="email" placeholder="For your confirmation" /></label>
+              <label><span>Luggage <span class="opt">(optional)</span></span><input type="text" name="luggage" placeholder="Example: 2 checked bags" /></label>
+              <label><span>Flight number <span class="opt">(optional)</span></span><input type="text" name="flight-number" placeholder="Example: AA 1234" /></label>
+              <label class="wide"><span>How did you hear about us? <span class="opt">(optional)</span></span>
+                <select name="lead-source">
+                  <option value="">Select one</option>
+                  <option value="Google Search">Google Search</option>
+                  <option value="Google Maps / Google Business Profile">Google Maps / Google Business Profile</option>
+                  <option value="UNC or Duke department">UNC or Duke department</option>
+                  <option value="Hotel or concierge">Hotel or concierge</option>
+                  <option value="Friend or repeat customer">Friend or repeat customer</option>
+                  <option value="Facebook">Facebook</option>
+                  <option value="X / Twitter">X / Twitter</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+              <label class="wide"><span>Notes <span class="opt">(optional)</span></span><textarea name="details" rows="4" placeholder="Car seat, extra stops, exact entrance, accessibility needs, or anything else we should know"></textarea></label>
+            </div>
+            <div class="reservation-summary" id="reservation-summary" hidden></div>
+            <button class="btn btn-ink" type="submit">Request reservation</button>
+            <p class="form-note" id="reservation-status">This is a reservation request, not an instant confirmation. We will confirm availability, final price and payment details.</p>
+          </form>
+        </div>
+      </section>
+
+      <section class="dark cta" aria-labelledby="cta-title">
+        <div class="wrap">
+          <h2 id="cta-title">Your ride, handled.</h2>
+          <div class="actions">
+            <a class="btn btn-gold" href="#book">Book a ride</a>
+            <a class="btn btn-ghost" href="sms:+19199240568">Text us</a>
+          </div>
+        </div>
       </section>
     </main>
 
     <footer class="site-footer">
-      <p>Carolina Sedan Service | Chapel Hill black car and airport transfer service</p>
-      <div class="footer-links">
-        <a href="tel:+19199240568">919-924-0568</a>
-        <a href="https://share.google/Iwb4OepB3fCjH3ejG" target="_blank" rel="noopener">Google</a>
-        <a href="https://www.facebook.com/carolinasedan" target="_blank" rel="noopener">Facebook</a>
-        <a href="https://x.com/carolinasedan36" target="_blank" rel="noopener">X</a>
+      <div class="wrap footer-grid">
+        <div>
+          <h3>Carolina Sedan Service</h3>
+          <ul>
+            <li>522 Colony Woods Dr, Chapel Hill, NC 27517</li>
+            <li><a href="tel:+19199240568">919-924-0568</a></li>
+            <li><a href="mailto:booking@carolinasedan.com">booking@carolinasedan.com</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Services</h3>
+          <ul>
+            <li><a href="/rdu-airport-transportation-chapel-hill">RDU airport transportation</a></li>
+            <li><a href="/hotel-rdu-transportation">Hotel &amp; RDU guest rides</a></li>
+            <li><a href="/medical-appointment-rides">Medical appointment rides</a></li>
+            <li><a href="/durham-black-car-rdu-transportation">Durham black car</a></li>
+            <li><a href="/corporate-transportation-rtp">Corporate transportation in RTP</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Groups &amp; events</h3>
+          <ul>
+            <li><a href="/unc-department-transportation">UNC department transportation</a></li>
+            <li><a href="/event-transportation-triangle">Triangle event transportation</a></li>
+            <li><a href="/transportation-partner-support-triangle">Transportation partner support</a></li>
+            <li><a href="/news">Triangle travel news</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Follow</h3>
+          <ul>
+            <li><a href="https://share.google/Iwb4OepB3fCjH3ejG" target="_blank" rel="noopener">Google</a></li>
+            <li><a href="https://www.facebook.com/carolinasedan" target="_blank" rel="noopener">Facebook</a></li>
+            <li><a href="https://x.com/carolinasedan36" target="_blank" rel="noopener">X</a></li>
+            <li><a href="/about">About us</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="wrap footer-base">
+        <span>© Carolina Sedan Service · Chapel Hill black car and airport transfer service</span>
+        <span>Serving the Triangle since 2008</span>
       </div>
     </footer>
 
-    <script src="/script.js?v=20260910"></script>
+    <nav class="mobile-bar" aria-label="Quick actions">
+      <a href="tel:+19199240568">Call</a>
+      <a href="sms:+19199240568">Text</a>
+      <a class="book" href="#book">Book</a>
+    </nav>
+
+    <script src="/home.js?v=20261030"></script>
   </body>
 </html>
