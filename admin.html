@@ -9,7 +9,7 @@
     <link rel="canonical" href="https://www.carolinasedan.com/admin" />
     <link rel="stylesheet" href="/styles.css?v=20260910" />
     <style>
-      .admin-shell{width:min(1240px,calc(100% - 36px));margin:0 auto;padding:42px 0 90px}.admin-bar{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-bottom:20px}.admin-login{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}.queue{display:grid;gap:16px}.queue-card{display:grid;grid-template-columns:1fr 400px;gap:18px;padding:20px;border:1px solid var(--line);border-radius:8px;background:var(--white);box-shadow:0 10px 26px rgba(23,32,27,.08)}.queue-card h2{font-size:1.4rem;line-height:1.15}.queue-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;color:var(--muted);font-size:.92rem}.queue-meta strong{display:block;color:var(--ink)}.queue-actions{display:grid;gap:10px}.queue-actions .compact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.queue-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}.queue-buttons [data-action="send-payment"]{grid-column:1/-1}.queue-note{padding:12px;border-radius:8px;background:var(--soft);color:var(--muted);font-size:.92rem}.send-note{margin:0;color:var(--muted);font-size:.82rem}.delivery-note{margin-top:10px;border-left:3px solid var(--green)}.delivery-note.failed{border-left-color:var(--brick)}.status-pill{display:inline-flex;width:fit-content;padding:6px 10px;border-radius:999px;color:var(--white);background:var(--green);font-size:.78rem;font-weight:900;text-transform:uppercase}.status-pill.pending-confirmation{background:var(--brick)}.status-pill.declined,.status-pill.canceled{background:#6b7280}.status-pill.completed,.status-pill.paid{background:var(--forest)}button[disabled]{cursor:wait;opacity:.62}@media(max-width:900px){.admin-bar,.admin-login,.queue-card{grid-template-columns:1fr}.queue-meta,.queue-actions .compact-grid,.queue-buttons{grid-template-columns:1fr}.queue-buttons [data-action="send-payment"]{grid-column:auto}}
+      .admin-shell{width:min(1240px,calc(100% - 36px));margin:0 auto;padding:42px 0 90px}.admin-bar{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-bottom:20px}.admin-login{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}.queue{display:grid;gap:16px}.queue-card{display:grid;grid-template-columns:1fr 400px;gap:18px;padding:20px;border:1px solid var(--line);border-radius:8px;background:var(--white);box-shadow:0 10px 26px rgba(23,32,27,.08)}.queue-card h2{font-size:1.4rem;line-height:1.15}.queue-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;color:var(--muted);font-size:.92rem}.queue-meta strong{display:block;color:var(--ink)}.queue-actions{display:grid;gap:10px}.queue-actions .compact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.queue-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}.queue-buttons [data-action="send-payment"]{grid-column:1/-1}.queue-note{padding:12px;border-radius:8px;background:var(--soft);color:var(--muted);font-size:.92rem}.send-note{margin:0;color:var(--muted);font-size:.82rem}.delivery-note{margin-top:10px;border-left:3px solid var(--green)}.delivery-note.failed{border-left-color:var(--brick)}.status-pill{display:inline-flex;width:fit-content;padding:6px 10px;border-radius:999px;color:var(--white);background:var(--green);font-size:.78rem;font-weight:900;text-transform:uppercase}.status-pill.pending-confirmation{background:var(--brick)}.status-pill.declined,.status-pill.canceled{background:#6b7280}.status-pill.completed,.status-pill.paid{background:var(--forest)}button[disabled]{cursor:wait;opacity:.62}.panel{margin:0 0 22px;padding:20px;border:1px solid var(--line);border-radius:8px;background:var(--white)}.panel h2{font-size:1.3rem;margin-bottom:10px}.panel details summary{cursor:pointer;font-weight:900}.panel-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.panel-grid .wide{grid-column:1/-1}.mini-table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:10px}.mini-table th,.mini-table td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}.dispatch-box{display:grid;gap:10px;padding:12px;border:1px dashed var(--line);border-radius:8px}.dispatch-box .compact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.offer-link{word-break:break-all;font-size:.82rem}@media(max-width:900px){.panel-grid,.dispatch-box .compact-grid{grid-template-columns:1fr}}@media(max-width:900px){.admin-bar,.admin-login,.queue-card{grid-template-columns:1fr}.queue-meta,.queue-actions .compact-grid,.queue-buttons{grid-template-columns:1fr}.queue-buttons [data-action="send-payment"]{grid-column:auto}}
     </style>
   </head>
   <body>
@@ -45,6 +45,46 @@
       </section>
 
       <div id="admin-status" class="queue-note">Enter the admin token from Cloudflare Worker secrets to load reservations.</div>
+      <section class="panel" id="partner-panel" hidden>
+        <h2>Partner companies</h2>
+        <div id="partner-list" class="form-note">No partners yet.</div>
+        <details>
+          <summary>Add or edit a partner</summary>
+          <form id="partner-form">
+            <input type="hidden" name="id" />
+            <div class="panel-grid">
+              <label>Company<input name="name" required /></label>
+              <label>Contact name<input name="contactName" /></label>
+              <label>Status<select name="status"><option value="active">active</option><option value="paused">paused</option></select></label>
+              <label>Email (ride offers)<input name="email" type="email" /></label>
+              <label>Mobile (ride offers by text)<input name="phone" placeholder="+19195550100" /></label>
+              <label>Payout share<input name="payoutShare" type="number" step="0.01" min="0.1" max="1" value="0.8" /></label>
+              <label>Insurance expires<input name="insuranceExpires" type="date" /></label>
+              <label class="wide">Services (comma separated: sedan, suv, van, limousine, wheelchair, stretcher)<input name="services" placeholder="sedan, van, wheelchair" /></label>
+              <label class="wide">License and insurance details<input name="licenseInfo" placeholder="Permit numbers, insurer, policy limits" /></label>
+              <label class="wide">Notes<textarea name="notes" rows="2"></textarea></label>
+            </div>
+            <div class="queue-buttons" style="margin-top:10px"><button class="button primary" type="submit">Save partner</button><button class="button secondary" type="reset">Clear</button></div>
+          </form>
+        </details>
+      </section>
+
+      <section class="panel" id="statement-panel" hidden>
+        <h2>Partner statement</h2>
+        <form id="statement-form" class="panel-grid">
+          <label>Partner<select name="partnerId" id="statement-partner"></select></label>
+          <label>From<input name="from" type="date" /></label>
+          <label>To<input name="to" type="date" /></label>
+          <div class="wide"><button class="button secondary" type="submit">Show rides and payout</button></div>
+        </form>
+        <div id="statement-result"></div>
+      </section>
+
+      <section class="panel" id="inquiry-panel" hidden>
+        <h2>Account requests and partner applications</h2>
+        <div id="inquiry-list" class="form-note">None yet.</div>
+      </section>
+
       <section id="reservation-queue" class="queue" aria-live="polite"></section>
     </main>
 
@@ -55,6 +95,67 @@
       const queue = document.querySelector("#reservation-queue");
       const savedToken = localStorage.getItem("carolinaSedanAdminToken") || "";
       tokenInput.value = savedToken;
+
+      let partners = [];
+      const partnerForm = document.querySelector("#partner-form");
+      const statementForm = document.querySelector("#statement-form");
+
+      function money(value) {
+        const amount = Number(value);
+        return Number.isFinite(amount) ? `$${amount.toFixed(2)}` : "";
+      }
+
+      function renderPartners() {
+        const list = document.querySelector("#partner-list");
+        list.innerHTML = partners.length
+          ? `<table class="mini-table"><thead><tr><th>Company</th><th>Status</th><th>Services</th><th>Share</th><th>Insurance expires</th><th>Contact</th><th></th></tr></thead><tbody>${partners.map((partner) => `
+              <tr><td>${escapeHtml(partner.name)}</td><td>${escapeHtml(partner.status)}</td><td>${escapeHtml((partner.services || []).join(", "))}</td><td>${Math.round((partner.payoutShare || 0.8) * 100)}%</td>
+              <td>${escapeHtml(partner.insuranceExpires || "Not on file")}</td><td>${escapeHtml(partner.contactName || "")}<br>${escapeHtml(partner.phone || "")}<br>${escapeHtml(partner.email || "")}</td>
+              <td><button class="button secondary" type="button" data-edit-partner="${escapeHtml(partner.id)}">Edit</button></td></tr>`).join("")}</tbody></table>`
+          : "No partners yet. Add your first partner company below.";
+        document.querySelector("#statement-partner").innerHTML = partners
+          .map((partner) => `<option value="${escapeHtml(partner.id)}">${escapeHtml(partner.name)}</option>`)
+          .join("");
+      }
+
+      function partnerOptions(selected) {
+        return `<option value="">Choose a partner</option>` + partners
+          .filter((partner) => partner.status === "active")
+          .map((partner) => `<option value="${escapeHtml(partner.id)}" ${partner.id === selected ? "selected" : ""}>${escapeHtml(partner.name)} (${escapeHtml((partner.services || []).join(", ") || "services not set")})</option>`)
+          .join("");
+      }
+
+      function renderDispatch(reservation) {
+        const dispatch = reservation.dispatch;
+        const state = dispatch
+          ? `<p class="queue-note"><strong>${escapeHtml(dispatch.partnerName)}</strong>: ${escapeHtml(dispatch.status)} | payout ${money(dispatch.payout)}${dispatch.driverName ? ` | driver ${escapeHtml(dispatch.driverName)}${dispatch.vehicle ? `, ${escapeHtml(dispatch.vehicle)}` : ""}` : ""}<br><span class="offer-link">Offer link: https://www.carolinasedan.com/partner-job?token=${escapeHtml(dispatch.token)}</span></p>`
+          : `<p class="send-note">Not sent to a partner yet.</p>`;
+        return `<div class="dispatch-box">
+          <strong>Send to a partner company</strong>
+          ${state}
+          <div class="compact-grid">
+            <label>Partner<select name="partnerId">${partnerOptions(dispatch?.partnerId)}</select></label>
+            <label>Partner payout<input name="payout" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="Blank = share of quoted price" /></label>
+          </div>
+          <label>Note to partner<input name="note" placeholder="Example: meet at baggage claim with a name sign" /></label>
+          ${dispatch?.status === "accepted" ? `<label><input type="checkbox" name="reassign" value="1" /> Replace the partner who accepted</label>` : ""}
+          <button class="button secondary" type="submit" data-action="dispatch">Send ride offer to partner</button>
+        </div>`;
+      }
+
+      async function loadPartnerData() {
+        const [partnerData, inquiryData] = await Promise.all([api("/api/admin/partners"), api("/api/admin/inquiries")]);
+        partners = partnerData.partners || [];
+        renderPartners();
+        const inquiries = inquiryData.inquiries || [];
+        document.querySelector("#inquiry-list").innerHTML = inquiries.length
+          ? `<table class="mini-table"><thead><tr><th>Received</th><th>Type</th><th>Organization</th><th>Contact</th><th>Details</th></tr></thead><tbody>${inquiries.map((item) => `
+              <tr><td>${formatDate(item.createdAt)}</td><td>${item.type === "partner" ? "Partner application" : "Account request"}<br>${escapeHtml(item.segment || "")}</td><td>${escapeHtml(item.organization)}</td>
+              <td>${escapeHtml(item.name)}<br>${escapeHtml(item.phone || "")}<br>${escapeHtml(item.email || "")}</td>
+              <td>${escapeHtml([item.fleet, item.licensing, item.message].filter(Boolean).join(" | "))}</td></tr>`).join("")}</tbody></table>`
+          : "None yet.";
+        ["#partner-panel", "#statement-panel", "#inquiry-panel"].forEach((id) => { document.querySelector(id).hidden = false; });
+      }
 
       const reservationStatuses = ["pending-confirmation", "confirmed", "declined", "completed", "canceled", "reschedule-requested"];
       const paymentStatuses = ["not-requested", "payment-link-sent", "paid", "pay-on-ride", "refunded"];
@@ -140,6 +241,7 @@
               <label>Payment link<input name="paymentLink" type="url" placeholder="https://..." value="${escapeHtml(reservation.paymentLink || "")}" /></label>
               <label>Customer message<textarea name="customerMessage" rows="3" placeholder="Visible on customer status page">${escapeHtml(reservation.customerMessage || "")}</textarea></label>
               <label>Internal notes<textarea name="adminNotes" rows="3" placeholder="Private owner notes">${escapeHtml(reservation.adminNotes || "")}</textarea></label>
+              ${renderDispatch(reservation)}
               <div class="queue-buttons">
                 <button class="button secondary" type="submit" data-action="save">Save privately</button>
                 <button class="button primary" type="submit" data-action="send-confirmation">Confirm &amp; email customer</button>
@@ -154,6 +256,7 @@
 
       async function loadQueue() {
         statusBox.textContent = "Loading reservation queue...";
+        await loadPartnerData();
         const data = await api("/api/admin/reservations");
         queue.innerHTML = data.reservations.length
           ? data.reservations.map(renderReservation).join("")
@@ -177,6 +280,34 @@
         const payload = Object.fromEntries(formData.entries());
         payload.id = card.dataset.id;
         const buttons = [...event.target.querySelectorAll("button")];
+
+        if (action === "dispatch") {
+          if (!payload.partnerId) {
+            statusBox.textContent = "Choose a partner before sending the ride offer.";
+            return;
+          }
+          const partner = partners.find((item) => item.id === payload.partnerId);
+          const payoutText = payload.payout ? `$${payload.payout}` : "the partner's share of the quoted price";
+          if (!window.confirm(`Send ${payload.id} to ${partner?.name || "this partner"}?\n\nPayout: ${payoutText}\n\nThis texts and emails the partner a ride offer now.`)) return;
+          buttons.forEach((button) => { button.disabled = true; });
+          statusBox.textContent = `Sending ${payload.id} to ${partner?.name || "partner"}...`;
+          try {
+            const result = await api("/api/admin/reservations/dispatch", {
+              method: "POST",
+              body: JSON.stringify({ id: payload.id, partnerId: payload.partnerId, payout: payload.payout, note: payload.note, reassign: payload.reassign === "1" }),
+            });
+            const channels = [result.delivery?.sms?.sent ? "text" : "", result.delivery?.email?.sent ? "email" : ""].filter(Boolean).join(" and ");
+            statusBox.textContent = channels
+              ? `Ride offer sent by ${channels}. You'll get a text when the partner answers.`
+              : `Offer created, but it couldn't be texted or emailed automatically. Send the partner this link: ${result.offerUrl}`;
+            await loadQueue();
+          } catch (error) {
+            statusBox.textContent = error.message;
+          } finally {
+            buttons.forEach((button) => { button.disabled = false; });
+          }
+          return;
+        }
 
         if (action === "send-confirmation") {
           const customerEmail = card.dataset.email;
@@ -288,6 +419,52 @@
           statusBox.textContent = error.message;
         } finally {
           buttons.forEach((button) => { button.disabled = false; });
+        }
+      });
+
+      document.querySelector("#partner-list").addEventListener("click", (event) => {
+        const id = event.target.dataset?.editPartner;
+        if (!id) return;
+        const partner = partners.find((item) => item.id === id);
+        if (!partner) return;
+        for (const [key, value] of Object.entries(partner)) {
+          const field = partnerForm.elements.namedItem(key);
+          if (field) field.value = Array.isArray(value) ? value.join(", ") : value ?? "";
+        }
+        partnerForm.closest("details").open = true;
+        partnerForm.elements.name.focus();
+      });
+
+      partnerForm.addEventListener("reset", () => { setTimeout(() => { partnerForm.elements.id.value = ""; }, 0); });
+
+      partnerForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const payload = Object.fromEntries(new FormData(partnerForm).entries());
+        payload.services = String(payload.services || "").split(",").map((item) => item.trim()).filter(Boolean);
+        if (!payload.id) delete payload.id;
+        try {
+          const result = await api("/api/admin/partners", { method: "POST", body: JSON.stringify(payload) });
+          statusBox.textContent = `${result.partner.name} saved.`;
+          partnerForm.reset();
+          await loadQueue();
+        } catch (error) {
+          statusBox.textContent = error.message;
+        }
+      });
+
+      statementForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const params = new URLSearchParams(Object.fromEntries(new FormData(statementForm).entries()));
+        const box = document.querySelector("#statement-result");
+        try {
+          const data = await api(`/api/admin/partner-statement?${params}`);
+          box.innerHTML = data.rides.length
+            ? `<table class="mini-table"><thead><tr><th>Ride</th><th>Pickup</th><th>Type</th><th>Driver</th><th>Fare</th><th>Payout</th></tr></thead><tbody>${data.rides.map((ride) => `
+                <tr><td>${escapeHtml(ride.id)}</td><td>${escapeHtml(ride.pickupTimeLabel)}</td><td>${escapeHtml(ride.rideType)}</td><td>${escapeHtml(ride.driverName)}</td><td>${money(ride.fare)}</td><td>${money(ride.payout)}</td></tr>`).join("")}</tbody></table>
+              <p class="queue-note"><strong>${escapeHtml(data.partner.name)}</strong>: ${data.rides.length} rides | fares ${money(data.totals.fare)} | payout owed ${money(data.totals.payout)} | your margin ${money(data.totals.margin)}</p>`
+            : `<p class="queue-note">No accepted rides for ${escapeHtml(data.partner.name)} in this period.</p>`;
+        } catch (error) {
+          box.textContent = error.message;
         }
       });
 

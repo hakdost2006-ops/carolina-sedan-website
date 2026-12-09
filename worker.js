@@ -41,6 +41,9 @@ const LEGACY_REDIRECTS = {
 const PAGE_ROUTES = {
   "/": "/index.html",
   "/admin": "/admin.html",
+  "/accounts": "/accounts.html",
+  "/partners": "/partners.html",
+  "/partner-job": "/partner-job.html",
   "/about": "/about.html",
   "/ai-summary": "/ai-summary.html",
   "/chapel-hill-carrboro-dex-fest-travel-update-2026":
@@ -1239,6 +1242,526 @@ async function handleReservation(request, env) {
   return json({ error, email, sms }, failed ? 500 : 503);
 }
 
+// ---------------------------------------------------------------------------
+// Partner network: licensed limo / NEMT operators who drive rides that
+// Carolina Sedan books and collects payment for.
+// ---------------------------------------------------------------------------
+
+const PARTNER_SERVICES = new Set(["sedan", "suv", "van", "limousine", "wheelchair", "stretcher"]);
+const PARTNER_STATUSES = new Set(["active", "paused"]);
+const DEFAULT_PARTNER_SHARE = 0.8;
+const DISPATCH_TTL = 60 * 60 * 24 * 60;
+const INQUIRY_TTL = 60 * 60 * 24 * 365;
+const INQUIRY_TYPES = new Set(["account", "partner"]);
+const DISPATCH_TOKEN_PATTERN = /^[a-f0-9]{48}$/;
+
+function makeToken() {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function makePartnerId(name) {
+  const slug = clean(name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 32);
+  return `${slug || "partner"}-${makeToken().slice(0, 6)}`;
+}
+
+function cleanDate(value) {
+  const text = clean(value);
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : "";
+}
+
+function sanitizePartner(input, existing = {}) {
+  const pick = (key, length) => (hasField(input, key) ? cleanLimit(input[key], length) : existing[key] || "");
+  const name = pick("name", 120);
+  if (!name) throw new Error("Partner company name is required.");
+
+  const email = pick("email", 200);
+  if (email && !isValidEmail(email)) throw new Error("Partner email is not valid.");
+
+  const status = hasField(input, "status") ? clean(input.status) : existing.status || "active";
+  if (!PARTNER_STATUSES.has(status)) throw new Error("Partner status must be active or paused.");
+
+  const rawServices = hasField(input, "services") ? input.services : existing.services || [];
+  const serviceList = Array.isArray(rawServices) ? rawServices : String(rawServices).split(",");
+  const services = [...new Set(serviceList.map((item) => clean(item).toLowerCase()).filter((item) => PARTNER_SERVICES.has(item)))];
+
+  const rawShare = hasField(input, "payoutShare") ? Number(input.payoutShare) : Number(existing.payoutShare || DEFAULT_PARTNER_SHARE);
+  if (!Number.isFinite(rawShare) || rawShare <= 0 || rawShare > 1) throw new Error("Payout share must be between 0 and 1 (for example 0.8).");
+
+  return {
+    id: existing.id || "",
+    name,
+    contactName: pick("contactName", 120),
+    email,
+    phone: pick("phone", 40),
+    services,
+    payoutShare: Math.round(rawShare * 100) / 100,
+    insuranceExpires: hasField(input, "insuranceExpires") ? cleanDate(input.insuranceExpires) : existing.insuranceExpires || "",
+    licenseInfo: pick("licenseInfo", 300),
+    notes: pick("notes", 2000),
+    status,
+    createdAt: existing.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+async function listPartners(env) {
+  const list = await env.RESERVATIONS.list({ prefix: "partner:", limit: 200 });
+  const partners = (await Promise.all(list.keys.map((key) => env.RESERVATIONS.get(key.name, "json")))).filter(Boolean);
+  return partners.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+}
+
+async function handleAdminPartners(request, env) {
+  const auth = requireAdmin(request, env);
+  if (!auth.ok) return auth.response;
+  if (!env.RESERVATIONS) return json({ error: "RESERVATIONS KV binding is not configured." }, 503);
+
+  if (request.method === "GET") {
+    const partners = await listPartners(env);
+    return json({ ok: true, partners, count: partners.length });
+  }
+
+  if (request.method !== "POST") return json({ error: "Use GET to list partners or POST to save one." }, 405);
+
+  let input;
+  try {
+    input = await request.json();
+  } catch {
+    return json({ error: "Invalid JSON body." }, 400);
+  }
+
+  const id = clean(input.id);
+  const existing = id ? await env.RESERVATIONS.get(`partner:${id}`, "json") : null;
+  if (id && !existing) return json({ error: "Partner was not found." }, 404);
+
+  let partner;
+  try {
+    partner = sanitizePartner(input, existing || {});
+  } catch (error) {
+    return json({ error: error.message }, 400);
+  }
+  partner.id = existing?.id || makePartnerId(partner.name);
+  await env.RESERVATIONS.put(`partner:${partner.id}`, JSON.stringify(partner));
+  return json({ ok: true, partner });
+}
+
+async function sendEmailTo(env, to, subject, text, replyTo = DEFAULT_TO_EMAIL) {
+  const apiKey = clean(env.RESEND_API_KEY);
+  if (!apiKey) return { skipped: true, reason: "RESEND_API_KEY is not configured." };
+  if (!to || !isValidEmail(to)) return { skipped: true, reason: "No valid email address." };
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      from: clean(env.RESERVATION_FROM_EMAIL) || DEFAULT_FROM_EMAIL,
+      to: [to],
+      subject,
+      text,
+      reply_to: replyTo,
+    }),
+  });
+  if (!response.ok) throw new Error(`Email send failed: ${await response.text()}`);
+  const result = await response.json().catch(() => ({}));
+  return { sent: true, messageId: clean(result.id) };
+}
+
+async function sendSmsTo(env, to, message) {
+  if (!env.TWILIO_ACCOUNT_SID || !env.TWILIO_AUTH_TOKEN || !env.TWILIO_FROM_NUMBER) {
+    return { skipped: true, reason: "SMS environment variables are not configured." };
+  }
+  if (!clean(to)) return { skipped: true, reason: "No phone number." };
+
+  const credentials = btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`);
+  const response = await fetch(
+    `https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}/Messages.json`,
+    {
+      method: "POST",
+      headers: { authorization: `Basic ${credentials}`, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ From: env.TWILIO_FROM_NUMBER, To: clean(to), Body: message.slice(0, 1500) }),
+    }
+  );
+  if (!response.ok) throw new Error(`SMS send failed: ${await response.text()}`);
+  return { sent: true };
+}
+
+async function attempt(fn) {
+  try {
+    return await fn();
+  } catch (error) {
+    return { failed: true, error: cleanLimit(error.message, 300) };
+  }
+}
+
+function formatMoney(value) {
+  const amount = Number(value);
+  return Number.isFinite(amount) ? `$${amount.toFixed(2)}` : "";
+}
+
+function buildPartnerOffer(reservation, dispatch, offerUrl) {
+  return [
+    `New ride offer from Carolina Sedan (${reservation.id})`,
+    "",
+    `Your payout: ${formatMoney(dispatch.payout)}`,
+    `Ride type: ${reservation.rideType}`,
+    `Pickup time: ${reservation.pickupTimeLabel || reservation.pickupTime}`,
+    `Pickup: ${reservation.pickupAddress}`,
+    `Destination: ${reservation.destinationAddress}`,
+    `Passengers: ${reservation.passengers}`,
+    `Luggage: ${reservation.luggage || "Not provided"}`,
+    `Flight: ${reservation.flightNumber || "Not provided"}`,
+    dispatch.note ? `Note from Carolina Sedan: ${dispatch.note}` : "",
+    "",
+    `Accept or decline: ${offerUrl}`,
+    "Customer contact details are shown after you accept.",
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
+}
+
+async function saveDispatchedReservation(env, reservation) {
+  await env.RESERVATIONS.put(`reservation:${reservation.id}`, JSON.stringify(reservation), {
+    expirationTtl: RESERVATION_TTL,
+    metadata: {
+      createdAt: reservation.createdAt,
+      status: reservation.status,
+      paymentStatus: reservation.paymentStatus,
+      leadSource: reservation.leadSource,
+      campaign: reservation.campaign,
+    },
+  });
+}
+
+async function dispatchReservation(request, env) {
+  const auth = requireAdmin(request, env);
+  if (!auth.ok) return auth.response;
+  if (!env.RESERVATIONS) return json({ error: "RESERVATIONS KV binding is not configured." }, 503);
+
+  let input;
+  try {
+    input = await request.json();
+  } catch {
+    return json({ error: "Invalid JSON body." }, 400);
+  }
+
+  const id = clean(input.id).toUpperCase();
+  const partnerId = clean(input.partnerId);
+  if (!id || !partnerId) return json({ error: "Reservation ID and partner are required." }, 400);
+
+  const reservation = await env.RESERVATIONS.get(`reservation:${id}`, "json");
+  if (!reservation) return json({ error: "Reservation was not found." }, 404);
+  if (["declined", "canceled", "completed"].includes(reservation.status)) {
+    return json({ error: `This reservation is ${reservation.status} and cannot be sent to a partner.` }, 409);
+  }
+  if (reservation.dispatch?.status === "accepted" && !input.reassign) {
+    return json({ error: `${reservation.dispatch.partnerName} already accepted this ride. Check \"reassign\" to replace them.` }, 409);
+  }
+
+  const partner = await env.RESERVATIONS.get(`partner:${partnerId}`, "json");
+  if (!partner) return json({ error: "Partner was not found." }, 404);
+  if (partner.status !== "active") return json({ error: `${partner.name} is paused.` }, 409);
+
+  const rawPayout = clean(input.payout);
+  let payout = cleanMoney(rawPayout);
+  if (rawPayout && !payout) return json({ error: "Partner payout must be a valid positive amount." }, 400);
+  if (!payout && reservation.quotedPrice) {
+    payout = cleanMoney((Number(reservation.quotedPrice) * (partner.payoutShare || DEFAULT_PARTNER_SHARE)).toFixed(2));
+  }
+  if (!payout) return json({ error: "Enter the partner payout, or save a quoted price first." }, 400);
+
+  const previousToken = reservation.dispatch?.token;
+  if (previousToken) {
+    const previous = await env.RESERVATIONS.get(`dispatch:${previousToken}`, "json");
+    if (previous && ["offered", "accepted"].includes(previous.status)) {
+      await env.RESERVATIONS.put(
+        `dispatch:${previousToken}`,
+        JSON.stringify({ ...previous, status: "withdrawn", withdrawnAt: new Date().toISOString() }),
+        { expirationTtl: DISPATCH_TTL }
+      );
+    }
+  }
+
+  const now = new Date().toISOString();
+  const token = makeToken();
+  const dispatch = {
+    token,
+    reservationId: id,
+    partnerId: partner.id,
+    partnerName: partner.name,
+    payout,
+    note: cleanLimit(input.note, 500),
+    status: "offered",
+    offeredAt: now,
+  };
+  await env.RESERVATIONS.put(`dispatch:${token}`, JSON.stringify(dispatch), { expirationTtl: DISPATCH_TTL });
+
+  const offerUrl = `${getOrigin(request)}/partner-job?token=${token}`;
+  const offerText = buildPartnerOffer(reservation, dispatch, offerUrl);
+  const delivery = {
+    email: await attempt(() => sendEmailTo(env, partner.email, `Ride offer ${id} | ${formatMoney(payout)} | Carolina Sedan`, offerText)),
+    sms: await attempt(() =>
+      sendSmsTo(
+        env,
+        partner.phone,
+        `Carolina Sedan ride offer ${id}: ${reservation.pickupTimeLabel || reservation.pickupTime}, payout ${formatMoney(payout)}. Accept or decline: ${offerUrl}`
+      )
+    ),
+  };
+
+  const updated = {
+    ...reservation,
+    dispatch: { ...dispatch, delivery },
+    dispatchHistory: [
+      ...(Array.isArray(reservation.dispatchHistory) ? reservation.dispatchHistory : []),
+      { partnerName: partner.name, payout, status: "offered", at: now },
+    ].slice(-NOTIFICATION_LOG_LIMIT),
+    updatedAt: now,
+  };
+  await saveDispatchedReservation(env, updated);
+
+  return json({ ok: true, offerUrl, delivery, reservation: updated });
+}
+
+async function loadDispatch(env, token) {
+  if (!DISPATCH_TOKEN_PATTERN.test(token)) return { error: json({ error: "This ride link is not valid." }, 404) };
+  const dispatch = await env.RESERVATIONS.get(`dispatch:${token}`, "json");
+  if (!dispatch) return { error: json({ error: "This ride link is not valid or has expired." }, 404) };
+  const reservation = await env.RESERVATIONS.get(`reservation:${dispatch.reservationId}`, "json");
+  if (!reservation) return { error: json({ error: "This ride is no longer available." }, 404) };
+  const current = reservation.dispatch?.token === token;
+  return { dispatch: current ? dispatch : { ...dispatch, status: "withdrawn" }, reservation };
+}
+
+function partnerJobView(dispatch, reservation) {
+  const view = {
+    status: ["canceled", "declined"].includes(reservation.status) ? "canceled" : dispatch.status,
+    reservationId: reservation.id,
+    partnerName: dispatch.partnerName,
+    payout: dispatch.payout,
+    note: dispatch.note || "",
+    rideType: reservation.rideType,
+    pickupTimeLabel: reservation.pickupTimeLabel || reservation.pickupTime,
+    pickupAddress: reservation.pickupAddress,
+    destinationAddress: reservation.destinationAddress,
+    passengers: reservation.passengers,
+    luggage: reservation.luggage || "",
+    flightNumber: reservation.flightNumber || "",
+    details: reservation.details || "",
+  };
+  if (view.status === "accepted") {
+    view.customerName = reservation.name;
+    view.customerPhone = reservation.phone;
+    view.driverName = dispatch.driverName || "";
+    view.vehicle = dispatch.vehicle || "";
+  }
+  return view;
+}
+
+async function getPartnerJob(request, env) {
+  if (!env.RESERVATIONS) return json({ error: "Storage is not configured." }, 503);
+  const token = clean(new URL(request.url).searchParams.get("token")).toLowerCase();
+  const loaded = await loadDispatch(env, token);
+  if (loaded.error) return loaded.error;
+  return json({ ok: true, job: partnerJobView(loaded.dispatch, loaded.reservation) });
+}
+
+async function respondPartnerJob(request, env) {
+  if (!env.RESERVATIONS) return json({ error: "Storage is not configured." }, 503);
+
+  let input;
+  try {
+    input = await request.json();
+  } catch {
+    return json({ error: "Invalid JSON body." }, 400);
+  }
+
+  const token = clean(input.token).toLowerCase();
+  const action = clean(input.action);
+  if (!["accept", "decline"].includes(action)) return json({ error: "Choose accept or decline." }, 400);
+
+  const loaded = await loadDispatch(env, token);
+  if (loaded.error) return loaded.error;
+  const { dispatch, reservation } = loaded;
+
+  if (["canceled", "declined"].includes(reservation.status)) return json({ error: "This ride was canceled." }, 409);
+  if (dispatch.status !== "offered") {
+    return json({ error: `This offer is already ${dispatch.status}.`, job: partnerJobView(dispatch, reservation) }, 409);
+  }
+
+  const driverName = cleanLimit(input.driverName, 100);
+  const vehicle = cleanLimit(input.vehicle, 120);
+  if (action === "accept" && !driverName) return json({ error: "Enter the driver's name to accept." }, 400);
+
+  const now = new Date().toISOString();
+  const updatedDispatch = {
+    ...dispatch,
+    status: action === "accept" ? "accepted" : "declined",
+    respondedAt: now,
+    driverName: action === "accept" ? driverName : "",
+    vehicle: action === "accept" ? vehicle : "",
+    declineReason: action === "decline" ? cleanLimit(input.reason, 300) : "",
+  };
+  await env.RESERVATIONS.put(`dispatch:${token}`, JSON.stringify(updatedDispatch), { expirationTtl: DISPATCH_TTL });
+
+  const updatedReservation = {
+    ...reservation,
+    dispatch: { ...reservation.dispatch, ...updatedDispatch },
+    dispatchHistory: [
+      ...(Array.isArray(reservation.dispatchHistory) ? reservation.dispatchHistory : []),
+      { partnerName: dispatch.partnerName, payout: dispatch.payout, status: updatedDispatch.status, at: now },
+    ].slice(-NOTIFICATION_LOG_LIMIT),
+    driverName: action === "accept" ? [driverName, vehicle].filter(Boolean).join(", ") : reservation.driverName || "",
+    updatedAt: now,
+  };
+  await saveDispatchedReservation(env, updatedReservation);
+
+  const ownerMessage =
+    action === "accept"
+      ? `${dispatch.partnerName} ACCEPTED ${reservation.id} (${reservation.pickupTimeLabel}). Driver: ${driverName}${vehicle ? `, ${vehicle}` : ""}. Payout ${formatMoney(dispatch.payout)}.`
+      : `${dispatch.partnerName} DECLINED ${reservation.id} (${reservation.pickupTimeLabel}).${updatedDispatch.declineReason ? ` Reason: ${updatedDispatch.declineReason}` : ""} Send it to another partner.`;
+  await attempt(() => sendSmsTo(env, clean(env.RESERVATION_TO_PHONE) || DEFAULT_TO_PHONE, ownerMessage));
+  await attempt(() =>
+    sendEmailTo(env, clean(env.RESERVATION_TO_EMAIL) || DEFAULT_TO_EMAIL, `${reservation.id} | Partner ${updatedDispatch.status}`, ownerMessage)
+  );
+
+  return json({ ok: true, job: partnerJobView(updatedDispatch, updatedReservation) });
+}
+
+async function partnerStatement(request, env) {
+  const auth = requireAdmin(request, env);
+  if (!auth.ok) return auth.response;
+  if (!env.RESERVATIONS) return json({ error: "RESERVATIONS KV binding is not configured." }, 503);
+
+  const url = new URL(request.url);
+  const partnerId = clean(url.searchParams.get("partnerId"));
+  const from = cleanDate(url.searchParams.get("from"));
+  const to = cleanDate(url.searchParams.get("to"));
+  if (!partnerId) return json({ error: "Choose a partner." }, 400);
+
+  const partner = await env.RESERVATIONS.get(`partner:${partnerId}`, "json");
+  if (!partner) return json({ error: "Partner was not found." }, 404);
+
+  const list = await env.RESERVATIONS.list({ prefix: "reservation:", limit: 1000 });
+  const reservations = (await Promise.all(list.keys.map((key) => env.RESERVATIONS.get(key.name, "json")))).filter(Boolean);
+  const rides = reservations
+    .filter((reservation) => reservation.dispatch?.partnerId === partnerId && reservation.dispatch?.status === "accepted")
+    .filter((reservation) => reservation.status !== "canceled")
+    .filter((reservation) => {
+      const day = String(reservation.pickupTime || "").slice(0, 10);
+      return (!from || day >= from) && (!to || day <= to);
+    })
+    .sort((a, b) => String(a.pickupTime).localeCompare(String(b.pickupTime)))
+    .map((reservation) => ({
+      id: reservation.id,
+      pickupTimeLabel: reservation.pickupTimeLabel,
+      rideType: reservation.rideType,
+      status: reservation.status,
+      fare: Number(reservation.quotedPrice || 0),
+      payout: Number(reservation.dispatch.payout || 0),
+      driverName: reservation.dispatch.driverName || "",
+    }));
+
+  const totals = rides.reduce(
+    (sum, ride) => ({ fare: sum.fare + ride.fare, payout: sum.payout + ride.payout }),
+    { fare: 0, payout: 0 }
+  );
+  totals.margin = totals.fare - totals.payout;
+  for (const key of Object.keys(totals)) totals[key] = Math.round(totals[key] * 100) / 100;
+
+  return json({ ok: true, partner: { id: partner.id, name: partner.name }, from, to, rides, totals, truncated: list.list_complete === false });
+}
+
+async function handleInquiry(request, env) {
+  if (request.method !== "POST") return json({ error: "Use POST to send an inquiry." }, 405);
+
+  let formData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return json({ error: "Invalid form submission." }, 400);
+  }
+
+  if (clean(formData.get("website"))) return silentlyBlockSubmission(env, "inquiry-honeypot");
+  if (wasSubmittedTooQuickly(formData)) return silentlyBlockSubmission(env, "inquiry-timing");
+  if (await exceedsSubmissionRate(request, env)) return silentlyBlockSubmission(env, "inquiry-rate-limit");
+
+  const type = clean(formData.get("inquiry-type"));
+  if (!INQUIRY_TYPES.has(type)) return json({ error: "Unknown inquiry type." }, 400);
+
+  const inquiry = {
+    id: `INQ-${makeReservationId().slice(4)}`,
+    type,
+    organization: cleanLimit(formData.get("organization"), 160),
+    name: cleanLimit(formData.get("name"), 120),
+    email: cleanLimit(formData.get("email"), 200),
+    phone: cleanLimit(formData.get("phone"), 40),
+    segment: cleanLimit(formData.get("segment"), 80),
+    fleet: cleanLimit(formData.get("fleet"), 300),
+    licensing: cleanLimit(formData.get("licensing"), 300),
+    message: cleanLimit(formData.get("message"), 3000),
+    campaign: getCampaign(formData.get("campaign"), request),
+    createdAt: new Date().toISOString(),
+  };
+
+  if (!inquiry.organization || !inquiry.name || (!inquiry.email && !inquiry.phone)) {
+    return json({ error: "Please add your organization, your name, and an email or phone number." }, 400);
+  }
+  if (inquiry.email && !isValidEmail(inquiry.email)) return json({ error: "Please enter a valid email address." }, 400);
+
+  const stored = env.RESERVATIONS
+    ? await attempt(async () => {
+        await env.RESERVATIONS.put(`inquiry:${inquiry.id}`, JSON.stringify(inquiry), { expirationTtl: INQUIRY_TTL });
+        return { saved: true };
+      })
+    : { skipped: true };
+
+  const label = type === "partner" ? "Partner application" : "Account request";
+  const summary = [
+    `${label} ${inquiry.id}`,
+    "",
+    `Organization: ${inquiry.organization}`,
+    `Contact: ${inquiry.name}`,
+    `Email: ${inquiry.email || "Not provided"}`,
+    `Phone: ${inquiry.phone || "Not provided"}`,
+    inquiry.segment ? `Type: ${inquiry.segment}` : "",
+    inquiry.fleet ? `Fleet: ${inquiry.fleet}` : "",
+    inquiry.licensing ? `Licensing and insurance: ${inquiry.licensing}` : "",
+    `Campaign: ${inquiry.campaign}`,
+    "",
+    inquiry.message || "No message.",
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
+
+  const email = await attempt(() =>
+    sendEmailTo(env, clean(env.RESERVATION_TO_EMAIL) || DEFAULT_TO_EMAIL, `${label} | ${inquiry.organization}`, summary, inquiry.email || DEFAULT_TO_EMAIL)
+  );
+  const sms = await attempt(() =>
+    sendSmsTo(env, clean(env.RESERVATION_TO_PHONE) || DEFAULT_TO_PHONE, `${label} from ${inquiry.organization} (${inquiry.name}, ${inquiry.phone || inquiry.email})`)
+  );
+
+  if (!stored.saved && !email.sent) {
+    return json({ error: "We couldn't send your request online. Please call or text 919-924-0568." }, 502);
+  }
+  return json({ ok: true, id: inquiry.id });
+}
+
+async function listInquiries(request, env) {
+  const auth = requireAdmin(request, env);
+  if (!auth.ok) return auth.response;
+  if (!env.RESERVATIONS) return json({ error: "RESERVATIONS KV binding is not configured." }, 503);
+  const list = await env.RESERVATIONS.list({ prefix: "inquiry:", limit: 200 });
+  const inquiries = (await Promise.all(list.keys.map((key) => env.RESERVATIONS.get(key.name, "json"))))
+    .filter(Boolean)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  return json({ ok: true, inquiries, count: inquiries.length });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -1299,6 +1822,39 @@ export default {
 
     if (pathname === "/api/track") {
       return handleTrack(request, env);
+    }
+
+    if (pathname === "/api/inquiry") {
+      return handleInquiry(request, env);
+    }
+
+    if (pathname === "/api/admin/inquiries") {
+      if (request.method !== "GET") return json({ error: "Use GET to list inquiries." }, 405);
+      return listInquiries(request, env);
+    }
+
+    if (pathname === "/api/admin/partners") {
+      return handleAdminPartners(request, env);
+    }
+
+    if (pathname === "/api/admin/reservations/dispatch") {
+      if (request.method !== "POST") return json({ error: "Use POST to send a ride to a partner." }, 405);
+      return dispatchReservation(request, env);
+    }
+
+    if (pathname === "/api/admin/partner-statement") {
+      if (request.method !== "GET") return json({ error: "Use GET to load a partner statement." }, 405);
+      return partnerStatement(request, env);
+    }
+
+    if (pathname === "/api/partner/job") {
+      if (request.method !== "GET") return json({ error: "Use GET to load a ride offer." }, 405);
+      return getPartnerJob(request, env);
+    }
+
+    if (pathname === "/api/partner/job/respond") {
+      if (request.method !== "POST") return json({ error: "Use POST to answer a ride offer." }, 405);
+      return respondPartnerJob(request, env);
     }
 
     if (PAGE_ROUTES[pathname]) {
