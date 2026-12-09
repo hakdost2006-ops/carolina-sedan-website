@@ -753,3 +753,281 @@ test("failed customer email delivery is recorded for the owner", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+// ---------------------------------------------------------------------------
+// Partner network: partners, dispatch, partner job page, statements, inquiries
+// ---------------------------------------------------------------------------
+
+function ownerJson(path, body, method = "POST", token = "owner-secret") {
+  return new Request(`https://www.carolinasedan.com${path}`, {
+    method,
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+function captureFetch() {
+  const calls = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    const body = options.body;
+    calls.push({
+      url: String(url),
+      body: typeof body === "string" ? JSON.parse(body) : Object.fromEntries(new URLSearchParams(body)),
+    });
+    return Response.json({ id: `msg-${calls.length}` });
+  };
+  return { calls, restore: () => { globalThis.fetch = original; } };
+}
+
+const partnerEnv = (kv) => ({
+  RESERVATIONS: kv,
+  ADMIN_TOKEN: "owner-secret",
+  RESEND_API_KEY: "test-key",
+  TWILIO_ACCOUNT_SID: "AC123",
+  TWILIO_AUTH_TOKEN: "twilio-secret",
+  TWILIO_FROM_NUMBER: "+19195550000",
+});
+
+async function createPartner(env, overrides = {}) {
+  const response = await worker.fetch(
+    ownerJson("/api/admin/partners", {
+      name: "Triangle Limo Co",
+      contactName: "Pat Partner",
+      email: "dispatch@trianglelimo.example",
+      phone: "+19195550111",
+      services: ["sedan", "van"],
+      payoutShare: 0.8,
+      insuranceExpires: "2027-06-30",
+      ...overrides,
+    }),
+    env
+  );
+  assert.equal(response.status, 200);
+  return (await response.json()).partner;
+}
+
+test("partner admin endpoints require the owner token", async () => {
+  const kv = new MemoryKV();
+  const env = partnerEnv(kv);
+  for (const request of [
+    ownerJson("/api/admin/partners", undefined, "GET", "wrong"),
+    ownerJson("/api/admin/partners", { name: "X" }, "POST", "wrong"),
+    ownerJson("/api/admin/reservations/dispatch", { id: "CSS-20260910-ABC123", partnerId: "x" }, "POST", "wrong"),
+    ownerJson("/api/admin/partner-statement?partnerId=x", undefined, "GET", "wrong"),
+    ownerJson("/api/admin/inquiries", undefined, "GET", "wrong"),
+  ]) {
+    assert.equal((await worker.fetch(request, env)).status, 401);
+  }
+});
+
+test("owner sends a ride to a partner, who accepts and only then sees the rider's contact", async () => {
+  const kv = new MemoryKV();
+  const env = partnerEnv(kv);
+  await kv.put("reservation:CSS-20260910-ABC123", JSON.stringify(sampleReservation({ status: "confirmed", quotedPrice: "100" })));
+  const net = captureFetch();
+  try {
+    const partner = await createPartner(env);
+    assert.match(partner.id, /^triangle-limo-co-[a-f0-9]{6}$/);
+
+    const dispatchResponse = await worker.fetch(
+      ownerJson("/api/admin/reservations/dispatch", { id: "CSS-20260910-ABC123", partnerId: partner.id, note: "Name sign at baggage claim" }),
+      env
+    );
+    const dispatched = await dispatchResponse.json();
+    assert.equal(dispatchResponse.status, 200);
+    assert.equal(dispatched.reservation.dispatch.payout, "80.00");
+    assert.equal(dispatched.delivery.email.sent, true);
+    assert.equal(dispatched.delivery.sms.sent, true);
+    const token = new URL(dispatched.offerUrl).searchParams.get("token");
+    assert.match(token, /^[a-f0-9]{48}$/);
+
+    const offerEmail = net.calls.find((call) => call.url.includes("resend"));
+    assert.deepEqual(offerEmail.body.to, ["dispatch@trianglelimo.example"]);
+    assert.match(offerEmail.body.text, /Your payout: \$80\.00/);
+    assert.doesNotMatch(offerEmail.body.text, /919-555-0100/);
+    const offerSms = net.calls.find((call) => call.url.includes("twilio"));
+    assert.equal(offerSms.body.To, "+19195550111");
+
+    const viewResponse = await worker.fetch(new Request(`https://www.carolinasedan.com/api/partner/job?token=${token}`), env);
+    const view = (await viewResponse.json()).job;
+    assert.equal(view.status, "offered");
+    assert.equal(view.customerPhone, undefined);
+    assert.equal(view.note, "Name sign at baggage claim");
+
+    const missingDriver = await worker.fetch(ownerJson("/api/partner/job/respond", { token, action: "accept" }), env);
+    assert.equal(missingDriver.status, 400);
+
+    const acceptResponse = await worker.fetch(
+      ownerJson("/api/partner/job/respond", { token, action: "accept", driverName: "Sam Driver", vehicle: "Black Lexus ES" }),
+      env
+    );
+    const accepted = (await acceptResponse.json()).job;
+    assert.equal(acceptResponse.status, 200);
+    assert.equal(accepted.status, "accepted");
+    assert.equal(accepted.customerPhone, "919-555-0100");
+
+    const stored = await kv.get("reservation:CSS-20260910-ABC123", "json");
+    assert.equal(stored.dispatch.status, "accepted");
+    assert.equal(stored.driverName, "Sam Driver, Black Lexus ES");
+    assert.ok(net.calls.some((call) => call.url.includes("twilio") && call.body.To === "+19199240568" && /ACCEPTED/.test(call.body.Body)));
+
+    const again = await worker.fetch(ownerJson("/api/partner/job/respond", { token, action: "decline" }), env);
+    assert.equal(again.status, 409);
+
+    const blocked = await worker.fetch(ownerJson("/api/admin/reservations/dispatch", { id: "CSS-20260910-ABC123", partnerId: partner.id }), env);
+    assert.equal(blocked.status, 409);
+  } finally {
+    net.restore();
+  }
+});
+
+test("dispatch needs a payout or quoted price, and a paused partner can't receive offers", async () => {
+  const kv = new MemoryKV();
+  const env = partnerEnv(kv);
+  await kv.put("reservation:CSS-20260910-ABC123", JSON.stringify(sampleReservation()));
+  const net = captureFetch();
+  try {
+    const partner = await createPartner(env);
+    const noPrice = await worker.fetch(ownerJson("/api/admin/reservations/dispatch", { id: "CSS-20260910-ABC123", partnerId: partner.id }), env);
+    assert.equal(noPrice.status, 400);
+    const badPrice = await worker.fetch(ownerJson("/api/admin/reservations/dispatch", { id: "CSS-20260910-ABC123", partnerId: partner.id, payout: "-5" }), env);
+    assert.equal(badPrice.status, 400);
+
+    const paused = await createPartner(env, { name: "Paused Co", status: "paused" });
+    const toPaused = await worker.fetch(ownerJson("/api/admin/reservations/dispatch", { id: "CSS-20260910-ABC123", partnerId: paused.id, payout: "60" }), env);
+    assert.equal(toPaused.status, 409);
+  } finally {
+    net.restore();
+  }
+});
+
+test("re-sending a ride withdraws the earlier offer link and a decline notifies the owner", async () => {
+  const kv = new MemoryKV();
+  const env = partnerEnv(kv);
+  await kv.put("reservation:CSS-20260910-ABC123", JSON.stringify(sampleReservation({ quotedPrice: "90" })));
+  const net = captureFetch();
+  try {
+    const first = await createPartner(env);
+    const second = await createPartner(env, { name: "Wheelchair Vans LLC", services: ["wheelchair"], payoutShare: 0.85 });
+
+    const offerA = await (await worker.fetch(ownerJson("/api/admin/reservations/dispatch", { id: "CSS-20260910-ABC123", partnerId: first.id }), env)).json();
+    const tokenA = new URL(offerA.offerUrl).searchParams.get("token");
+    const declined = await worker.fetch(ownerJson("/api/partner/job/respond", { token: tokenA, action: "decline", reason: "No car free" }), env);
+    assert.equal((await declined.json()).job.status, "declined");
+    assert.ok(net.calls.some((call) => call.url.includes("twilio") && /DECLINED/.test(call.body.Body) && /No car free/.test(call.body.Body)));
+
+    const offerB = await (await worker.fetch(ownerJson("/api/admin/reservations/dispatch", { id: "CSS-20260910-ABC123", partnerId: second.id }), env)).json();
+    assert.equal(offerB.reservation.dispatch.payout, "76.50");
+    const tokenB = new URL(offerB.offerUrl).searchParams.get("token");
+
+    const viewA = (await (await worker.fetch(new Request(`https://www.carolinasedan.com/api/partner/job?token=${tokenA}`), env)).json()).job;
+    assert.equal(viewA.status, "withdrawn");
+    const lateAccept = await worker.fetch(ownerJson("/api/partner/job/respond", { token: tokenA, action: "accept", driverName: "Late" }), env);
+    assert.equal(lateAccept.status, 409);
+
+    const viewB = (await (await worker.fetch(new Request(`https://www.carolinasedan.com/api/partner/job?token=${tokenB}`), env)).json()).job;
+    assert.equal(viewB.status, "offered");
+    assert.equal((await kv.get("reservation:CSS-20260910-ABC123", "json")).dispatchHistory.length, 3);
+  } finally {
+    net.restore();
+  }
+});
+
+test("invalid or unknown partner links are rejected", async () => {
+  const env = partnerEnv(new MemoryKV());
+  assert.equal((await worker.fetch(new Request("https://www.carolinasedan.com/api/partner/job?token=abc"), env)).status, 404);
+  const unknown = "a".repeat(48);
+  assert.equal((await worker.fetch(new Request(`https://www.carolinasedan.com/api/partner/job?token=${unknown}`), env)).status, 404);
+  assert.equal((await worker.fetch(ownerJson("/api/partner/job/respond", { token: unknown, action: "accept", driverName: "X" }), env)).status, 404);
+});
+
+test("partner statement totals accepted rides, payout and margin for the period", async () => {
+  const kv = new MemoryKV();
+  const env = partnerEnv(kv);
+  const net = captureFetch();
+  try {
+    const partner = await createPartner(env);
+    const rides = [
+      ["CSS-20261001-AAA111", "2026-10-01T09:00", "100", "accepted"],
+      ["CSS-20261002-BBB222", "2026-10-02T09:00", "80", "accepted"],
+      ["CSS-20261003-CCC333", "2026-10-03T09:00", "90", "declined"],
+      ["CSS-20261110-DDD444", "2026-11-10T09:00", "70", "accepted"],
+    ];
+    for (const [id, pickupTime, quotedPrice, dispatchStatus] of rides) {
+      await kv.put(`reservation:${id}`, JSON.stringify(sampleReservation({
+        id, pickupTime, quotedPrice, status: "completed",
+        dispatch: { partnerId: partner.id, partnerName: partner.name, payout: (Number(quotedPrice) * 0.8).toFixed(2), status: dispatchStatus, driverName: "Sam" },
+      })));
+    }
+    const response = await worker.fetch(
+      ownerJson(`/api/admin/partner-statement?partnerId=${partner.id}&from=2026-10-01&to=2026-10-31`, undefined, "GET"),
+      env
+    );
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.deepEqual(body.rides.map((ride) => ride.id), ["CSS-20261001-AAA111", "CSS-20261002-BBB222"]);
+    assert.deepEqual(body.totals, { fare: 180, payout: 144, margin: 36 });
+  } finally {
+    net.restore();
+  }
+});
+
+function inquiryForm(overrides = {}) {
+  const form = new FormData();
+  const values = {
+    "inquiry-type": "account",
+    organization: "UNC School of Public Health",
+    name: "Alex Admin",
+    email: "alex@example.edu",
+    phone: "",
+    segment: "University department",
+    message: "About 6 airport pickups a month.",
+    "form-started-at": String(Date.now() - 5000),
+    website: "",
+    ...overrides,
+  };
+  for (const [key, value] of Object.entries(values)) form.set(key, value);
+  return new Request("https://www.carolinasedan.com/api/inquiry", { method: "POST", body: form });
+}
+
+test("account requests and partner applications are stored and sent to the owner", async () => {
+  const kv = new MemoryKV();
+  const env = partnerEnv(kv);
+  const net = captureFetch();
+  try {
+    const response = await worker.fetch(inquiryForm(), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.match(body.id, /^INQ-\d{8}-[A-F0-9]{6}$/);
+    const email = net.calls.find((call) => call.url.includes("resend"));
+    assert.deepEqual(email.body.to, ["booking@carolinasedan.com"]);
+    assert.match(email.body.subject, /Account request \| UNC School of Public Health/);
+    assert.equal(email.body.reply_to, "alex@example.edu");
+
+    const partnerApp = await worker.fetch(inquiryForm({ "inquiry-type": "partner", organization: "Bull City Wheelchair Vans", fleet: "2 wheelchair vans", licensing: "Durham permit" }), env);
+    assert.equal(partnerApp.status, 200);
+
+    const list = await (await worker.fetch(ownerJson("/api/admin/inquiries", undefined, "GET"), env)).json();
+    assert.equal(list.count, 2);
+    assert.ok(list.inquiries.some((item) => item.type === "partner" && item.fleet === "2 wheelchair vans"));
+  } finally {
+    net.restore();
+  }
+});
+
+test("inquiries need contact details and silently drop bots", async () => {
+  const kv = new MemoryKV();
+  const env = partnerEnv(kv);
+  const net = captureFetch();
+  try {
+    assert.equal((await worker.fetch(inquiryForm({ email: "", phone: "" }), env)).status, 400);
+    assert.equal((await worker.fetch(inquiryForm({ "inquiry-type": "spam" }), env)).status, 400);
+    const bot = await worker.fetch(inquiryForm({ website: "http://spam.example" }), env);
+    assert.equal(bot.status, 202);
+    assert.equal([...kv.values.keys()].some((key) => key.startsWith("inquiry:")), false);
+    assert.equal(net.calls.length, 0);
+  } finally {
+    net.restore();
+  }
+});
